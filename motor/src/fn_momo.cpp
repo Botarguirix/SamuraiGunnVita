@@ -488,7 +488,8 @@ VS_FN(draw_set_alpha) { g.drawAlpha = a[0].num(); return Value(); }
 VS_FN(draw_set_valign) { g.drawValign = a[0].ival(); return Value(); }
 VS_FN(draw_set_colour_write_enable) { gfx::colorMask(a[0].truthy(), a[1].truthy(), a[2].truthy(), a[3].truthy()); return Value(); }
 VS_FN(draw_clear) { gfx::clear(col(a[0])); return Value(); }
-VS_FN(draw_clear_alpha) { gfx::clearAlpha(col(a[0]), (float)a[1].num()); return Value(); }
+extern bool gSueloQuieto; bool sueloIgual(Game& g, Instance* self, int surfId, int handle);   // suelo.cpp
+VS_FN(draw_clear_alpha) { if (!gSueloQuieto) gfx::clearAlpha(col(a[0]), (float)a[1].num()); return Value(); }
 VS_FN(draw_line) { gfx::line((float)a[0].num(), (float)a[1].num(), (float)a[2].num(), (float)a[3].num(), g.drawColour, g.drawColour, (float)g.drawAlpha, 1); return Value(); }
 static void solidTri(float x1, float y1, float x2, float y2, float x3, float y3, uint32_t c, float al) {
     float xy[8] = {x1, y1, x2, y2, x3, y3, x3, y3}, uv[8] = {0}; uint32_t cc[4] = {c, c, c, c};
@@ -581,8 +582,8 @@ VS_FN(surface_free) {
     return Value();
 }
 VS_FN(surface_exists) { int hd = momoSurfHandle(a[0].ival()); return Value(hd && gfx::surfaceExists(hd) ? 1.0 : 0.0); }
-VS_FN(surface_set_target) { int hd = momoSurfHandle(a[0].ival()); return Value(hd && gfx::surfaceSetTarget(hd) ? 1.0 : 0.0); }
-VS_FN(surface_reset_target) { gfx::surfaceResetTarget(); return Value(1.0); }
+VS_FN(surface_set_target) { int hd = momoSurfHandle(a[0].ival()); if (hd && sueloIgual(g, c.self, a[0].ival(), hd)) { gSueloQuieto = true; return Value(1.0); } return Value(hd && gfx::surfaceSetTarget(hd) ? 1.0 : 0.0); }
+VS_FN(surface_reset_target) { if (gSueloQuieto) { gSueloQuieto = false; return Value(1.0); } gfx::surfaceResetTarget(); return Value(1.0); }
 VS_FN(surface_getpixel) { int hd = momoSurfHandle(a[0].ival()); return Value(hd ? (double)gfx::surfaceGetPixel(hd, a[1].ival(), a[2].ival()) : 0.0); }
 VS_FN(surface_get_width) { int w, h; return Value(gfx::surfaceSize(momoSurfHandle(a[0].ival()), w, h) ? (double)w : -1.0); }
 VS_FN(surface_get_height) { int w, h; return Value(gfx::surfaceSize(momoSurfHandle(a[0].ival()), w, h) ? (double)h : -1.0); }

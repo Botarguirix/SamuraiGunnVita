@@ -6,6 +6,7 @@
 //
 // Controles (mando del juego): Cruz=face1 Circulo=face2 Cuadrado=face3 Triangulo=face4, L/R fisicos = L2/R2
 // (gatillos), panel trasero izquierda/derecha = L1/R1 (hombros), Select/Start, cruceta y stick izquierdo.
+#include "interp.h"
 #include "red.h"
 #include <psp2/sysmodule.h>
 #include <psp2/net/net.h>
@@ -673,7 +674,18 @@ int main(int, char**) {
         (void)cb; const bool cheatPause = false;   // el menu MODS heredado tiene trucos de otros juegos: apagado hasta hacer el propio
         // antes: vs::cheatsInput(game, cb);   // menu MODS abierto: el juego se pausa y no recibe el mando
         uint64_t t0 = sceKernelGetProcessTimeWide();
-        if (!cheatPause) {
+        // 60 imagenes por segundo (interp.cpp): la logica sigue al ritmo del juego (40 pasos/s); entre dos pasos se dibuja una
+        // imagen intermedia. save/40fps lo apaga. Si la consola no llega, se dibuja una imagen por paso, como antes.
+        static const bool sin60 = vs::testFileExists(saveDir, "40fps"); static uint64_t antes = 0, acum = 0;
+        const bool a60 = !sin60 && game.roomSpeed > 0 && game.roomSpeed < 60; bool daPaso = true; double entre = 1;
+        if (a60) {
+            const uint64_t dur = 1000000 / game.roomSpeed, dt = antes ? std::min<uint64_t>(t0 - antes, 50000) : dur;
+            acum += dt; daPaso = acum + 1500 >= dur;   // 1,5 ms de holgura: el vsync no es exacto
+            if (daPaso) acum = acum > dur ? std::min<uint64_t>(acum - dur, dur) : 0;
+            entre = std::min(1.0, (double)acum / dur);
+        } else acum = 0;
+        antes = t0;
+        if (!cheatPause && daPaso) {
             if (padsN) vs::mandosAzar(game, red::activa() ? 1 : padsN, padsDesde);
             if (!red::activa()) vs::mandosConfigura(game);
             vs::keysApplyPad(game); vs::guionMando(game, saveDir);
@@ -681,6 +693,7 @@ int main(int, char**) {
             game.inputBeginFrame();
             vs::debugTourBeforeStep(game);
             gSampPhase = 1;
+            if (a60) vs::interp::antesDePaso(game);
             game.step();
         }
         uint64_t t1 = sceKernelGetProcessTimeWide();
@@ -690,7 +703,7 @@ int main(int, char**) {
         // frame no se dibuja nada ni se refresca la pantalla, se queda la imagen anterior. Antes se dibujaba la sala
         // con los sprites por defecto en lugar de los eventos Draw -> parpadeos y graficos rotos.
         bool noDraw = !game.drawEventsEnabled || game.stepAborted;   // paso cortado por cambio de sala: no se dibuja (GMS1)
-        if (!noDraw) game.draw();
+        if (!noDraw) { if (a60) vs::interp::dibuja(game, entre, !daPaso); else game.draw(); }
         {   // pruebas: save/captura.txt con "FRAME CADA": imagen del juego en save/capN.bmp (hasta 6), sin depender de la pantalla
             static int desde = -2, cada = 200, hechas = 0;
             if (desde == -2) { desde = -1; if (FILE* f = std::fopen((saveDir + "/captura.txt").c_str(), "r")) { if (std::fscanf(f, "%d %d", &desde, &cada) < 1) desde = -1; std::fclose(f); } }
@@ -725,7 +738,7 @@ int main(int, char**) {
         // el juego iba por debajo de 60 pasos por segundo. Ahora solo duerme si va adelantado respecto al plazo; los
         // frames con dibujo los marca el vsync, y si llegan tarde (menos de 50 ms) el siguiente sin dibujo lo recupera.
         static uint64_t deadline = 0, tarde = 0;
-        uint64_t due = (deadline && t0 < deadline + 50000 && t0 + 50000 > deadline ? deadline : t0) + (game.roomSpeed < 60 ? 1000000 / std::max(1, game.roomSpeed) : 16684);   // 59,94 Hz, el refresco real de la pantalla   // logo, mapa y prologos van a 30 pasos/s; nunca mas de 60
+        uint64_t due = (deadline && t0 < deadline + 50000 && t0 + 50000 > deadline ? deadline : t0) + (game.roomSpeed < 60 && !a60 ? 1000000 / std::max(1, game.roomSpeed) : 16684);   // 59,94 Hz, el refresco real de la pantalla   // logo, mapa y prologos van a 30 pasos/s; nunca mas de 60
         // Un frame descartado (salto de dibujo) tambien espera a su plazo: antes corria en el acto y, encadenado con frames de
         // dibujo largos, el juego iba a ~90 pasos/s (1,5 veces rapido) en rmForest01B/10D/18 (Momodora, 01-12-2026)
         if (noDraw || discard) {
@@ -733,7 +746,7 @@ int main(int, char**) {
             uint64_t tn = sceKernelGetProcessTimeWide();
             if (tn < due) sceKernelDelayThread((SceUInt)(due - tn));
         } else {
-            if (game.roomSpeed < 60) { uint64_t tn = sceKernelGetProcessTimeWide(); if (tn + 8000 < due) sceKernelDelayThread((SceUInt)(due - tn - 8000)); }   // el resto lo espera el vsync
+            if (game.roomSpeed < 60 && !a60) { uint64_t tn = sceKernelGetProcessTimeWide(); if (tn + 8000 < due) sceKernelDelayThread((SceUInt)(due - tn - 8000)); }   // el resto lo espera el vsync
             vglSwapBuffers(GL_FALSE);
         }
         {
@@ -744,8 +757,8 @@ int main(int, char**) {
             deadline = te > due + 50000 ? te : due; tarde = te > due ? te - due : 0;
         }
         // Se salta una imagen solo si el retraso acumulado pasa de 9 ms (antes, en cuanto un paso tardaba 15,5: con 16 ms por paso se perdia la mitad)
-        discardNext = !noDraw && !discard && tarde > 9000;
-        { static long pasos = 0, vistas = 0; pasos++; if (!noDraw && !discard) vistas++; static uint64_t t300 = 0; if (pasos == 300) { if (t300) vs::logf("[imagenes] %s: %.1f por segundo (%.1f pasos)%c", game.d.rooms[game.room].name.c_str(), vistas * 1e6 / (t2 - t300), pasos * 1e6 / (t2 - t300), 10); t300 = t2; pasos = vistas = 0; } }
+        discardNext = !a60 && !noDraw && !discard && tarde > 9000;
+        { static long pasos = 0, vistas = 0; pasos += daPaso; if (!noDraw && !discard) vistas++; static uint64_t t300 = 0; if (pasos >= 300) { if (t300) vs::logf("[imagenes] %s: %.1f por segundo (%.1f pasos)%c", game.d.rooms[game.room].name.c_str(), vistas * 1e6 / (t2 - t300), pasos * 1e6 / (t2 - t300), 10); t300 = t2; pasos = vistas = 0; } }
         gfx::perf().swapMs += (sceKernelGetProcessTimeWide() - t2) / 1000.0;   // espera a la GPU / vsync
         game.perfFrame((t1 - t0) / 1000.0, (t2 - t1) / 1000.0);
         { uint64_t tf = sceKernelGetProcessTimeWide(); vs::debugTourAfterFrame(game, (t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (tf - prevFrameT) / 1000.0); prevFrameT = tf; }

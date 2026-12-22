@@ -668,6 +668,8 @@ Instance* Game::firstOf(int obj) const {
 }
 
 void Game::collectTargets(double target, Ctx& ctx, std::vector<Instance*>& out) {
+    extern bool gSueloQuieto;   // suelo.cpp
+    if (gSueloQuieto) return;
     int t = (int)target;
     if (t == -1) { if (ctx.self && ctx.self->alive) out.push_back(ctx.self); return; }
     if (t == -2) { if (ctx.other && ctx.other->alive) out.push_back(ctx.other); return; }

@@ -33,7 +33,7 @@ set(CORE_SRC
     src/fn_core.cpp src/fn_draw.cpp src/fn_audio.cpp src/particles.cpp
     src/gfx.cpp src/audio.cpp src/bgio.cpp
     src/convert.cpp src/convert_vsd.cpp src/stbimpl.cpp src/debugtour.cpp src/lang.cpp src/bossrush.cpp src/logros.cpp src/vaot.cpp
-    src/yyc_nulo.cpp src/fn_momo.cpp src/fn_gms1.cpp src/fn_gms2.cpp src/fn_12b6.cpp src/fn_samurai.cpp src/red.cpp)
+    src/yyc_nulo.cpp src/fn_momo.cpp src/fn_gms1.cpp src/fn_gms2.cpp src/fn_12b6.cpp src/fn_samurai.cpp src/red.cpp src/interp.cpp src/suelo.cpp)
 
 # vsdinfo: herramienta de volcado (sin dependencias)
 if(NOT VITA)
@@ -78,8 +78,11 @@ if(VITA)
         SceCtrl_stub SceTouch_stub ScePvf_stub SceAudio_stub ScePower_stub SceRtc_stub SceNet_stub SceNetCtl_stub ScePspnetAdhoc_stub SceLibKernel_stub SceIofilemgr_stub
         pthread m c)
     vita_create_self(eboot.bin vsvita UNSAFE)
-    # Icono y LiveArea: dibujo propio del port (tools/make_livearea.py), sin arte del juego
+    # Icono y LiveArea: imagenes elegidas por el usuario (tools/make_livearea.py las sustituiria por el dibujo anterior)
     set(SCE_ART ${CMAKE_SOURCE_DIR}/vita/sce_sys)
+    if(EXISTS ${CMAKE_SOURCE_DIR}/vita/sce_sys_personal/icon0.png)   # arte propio de cada usuario (ignorado por git)
+        set(SCE_ART ${CMAKE_SOURCE_DIR}/vita/sce_sys_personal)
+    endif()
     set(FICHA)
     if(EXISTS ${SCE_ART}/controles.png AND EXISTS ${SCE_ART}/controles_txt.png)   # ficha de controles del menu del juego (960x544)
         set(FICHA FILE ${SCE_ART}/controles.png controles.png FILE ${SCE_ART}/controles_txt.png controles_txt.png)

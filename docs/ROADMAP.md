@@ -6,6 +6,7 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 | Lo puede hacer la IA | Solo el usuario | Abierto |
 |---|---|---|
 | Terminar la prueba ad hoc: el sistema activa el modo, pero la partida no se ha confirmado | Mirar las dos consolas tras la prueba ad hoc | ¿Viaja el UDP normal por ad hoc en la Vita? |
+| Netplay entre dos consolas con las 60 imágenes | Jugarlo con las manos y decir si el mando se nota lento | |
 | Medir en consola la entrada a `fort_clamp`, `cem_crossing` y los demás mapas durante una partida | | |
 | Menú MODS propio (el heredado está apagado: tiene trucos de otros juegos) | Oír si el sonido es correcto | |
 
@@ -23,6 +24,9 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 ## Qué se ha visto
 | Cosa | Estado |
 |---|---|
+| 60 imágenes por segundo con la lógica a 40 (posiciones intermedias; hasta ~25 ms más de retraso): cuatro modos a 59–60 | ✅ una consola, sin publicar |
+| Duelos: `showdownfuji` 59 (antes 51–57; el primer segundo 54) y `showdownfortress` 58–60 | ✅ (del Fuji solo 2 s medidos) |
+| Con las 60 imágenes la partida sale igual que sin ellas (huellas) | 🖥️ PC |
 | Primer arranque: convierte los archivos de Steam en 2 min 20 s – 2 min 34 s y entra solo en el juego | ✅ |
 | Título, elegir modo, unirse 4, combate de 4 (`cem_crossing`): imagen correcta, 40 de 40, lógica 6–8 ms de 25, dibujo 2,5–3 ms | ✅ |
 | Partida por Wi-Fi entre dos consolas (0.1.2): 4800 pasos (2 min) a 40 fps, huellas iguales hasta el final | ✅ |
@@ -52,6 +56,7 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 ## Fallos resueltos
 | Síntoma | Causa | Arreglo |
 |---|---|---|
+| El duelo del monte Fuji bajaba de 60 imágenes | Repintaba ~900 bloques en la textura del suelo en cada paso | Solo se repinta si cambian los bloques o la cámara (`suelo.cpp`); capturas idénticas en PC · ✅ |
 | El mando no hacía nada | El juego solo activa mandos cuyo nombre contiene «XBOX» | El motor da el nombre de XInput |
 | Letras sin la fila superior | Textos centrados en medio píxel, muestreo sin filtro | Desvío de −0,01 px en los tres caminos de dibujo |
 | Agua, llamas y flechas sin animar | Faltaba la variable antigua `image_single` | Añadida, con `background_hspeed` y otras |

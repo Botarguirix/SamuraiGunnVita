@@ -1,4 +1,5 @@
 // Funciones audio_* de GMS1 sobre el mezclador propio.
+#include "interp.h"
 #include "red.h"
 #include <set>
 #include <cstring>
@@ -55,6 +56,7 @@ static int gDetId = 1;
 static std::unordered_map<int, int> gRedVoz; struct Sonando { int desde; bool bucle; }; static std::unordered_map<int, Sonando> gRedSuena;
 static int voz(int id) { if (!red::activa()) return id - kInstBase; auto it = gRedVoz.find(id); return it == gRedVoz.end() ? -1 : it->second; }
 static int playSnd(Game& g, int snd, bool loop, float gain) {
+    if (interp::gSinEfectos) return -1;   // imagen extra (interp.cpp)
     const bool enRed = red::activa(); if (g.det && !enRed) return kInstBase + gDetId++;   // modo determinista: el audio no influye en la logica
     std::string path; bool ogg;
     if (!soundPath(g, snd, path, ogg)) { g.warnOnce("sonido invalido " + std::to_string(snd)); return -1; }

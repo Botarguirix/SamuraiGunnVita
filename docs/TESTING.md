@@ -25,6 +25,9 @@ build/pc/vsrunner <vsdata> "<carpeta de Steam>" <partidas> [--turbo --det 1 --fr
 | Volcado de estado | PC `VS_VUELCO=PASO`; Vita `save/vuelco.txt` | `estado.txt`: comparar dos consolas con `diff` |
 | Imagen del juego | Vita `save/captura.txt` con `FRAME CADA` | `save/capN.bmp`; en Vita3K sale vacía |
 | Grabar sonido | PC `VS_GRABASON=archivo` (sin `--det`, que lo apaga) | Comprobar que hay señal |
+| 60 imágenes | PC `VS_60=1` (dibuja dos imágenes por paso); en la Vita es lo normal, `save/40fps` lo apaga | Las huellas deben salir iguales que sin ello |
+| Atajo del suelo | PC `VS_SUELO=0` lo apaga | Comparar capturas con `--shot` |
+| Perfil en la Vita | `save/sampler` (contenido distinto cada vez: si no, la subida no se escribe) | Qué script y función gastan el tiempo |
 | `tools/faltan.py` | con `data.win` | Funciones de GameMaker sin implementar |
 | Vigilante del arranque | siempre, en `save/boot.txt` | Si el inicio pasa de 15 s, dice en qué función está |
 

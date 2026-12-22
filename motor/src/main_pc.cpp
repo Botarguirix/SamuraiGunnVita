@@ -1,4 +1,5 @@
 // Plataforma PC (pruebas): SDL2 + OpenGL 2.1 compat. Ventana 960x544 (= Vita) por defecto.
+#include "interp.h"
 #include "runtime.h"
 namespace vs { void guionMando(Game& g, const std::string& dir); void botPaso(Game& g); }   // fn_gms1.cpp
 #include "yyc.h"
@@ -133,6 +134,7 @@ int main(int argc, char** argv) {
     std::string gameDir = argc > 2 ? argv[2] : "C:/Program Files (x86)/Steam/steamapps/common/ValdisStoryAbyssalCity";
     std::string saveDir = argc > 3 ? argv[3] : "build/save";
     int detSeed = -1, hashEvery = 0; bool noAot = false; const char* samplePath = nullptr;
+    const bool tresImagenes = std::getenv("VS_60") != nullptr;   // prueba de interp.cpp: dibujo real + dibujo extra en cada paso
     int benchFrom = -1; double benchStep = 0, benchDraw = 0, benchAfter = 0; long benchN = 0;
     int discardEvery = 0;
     int maxFrames = -1; int scale = 1; bool turbo = false, prof = false, profCode = false; int budgetMB = 1024;
@@ -379,6 +381,7 @@ int main(int argc, char** argv) {
             if (slowThr > 0) vs::gSlowFnWatch = 1 << 30;   // cronometrar cada script/funcion (desglose por frame)
             Uint64 s0 = SDL_GetPerformanceCounter();
             int roomBefore = game.room;
+            if (tresImagenes) vs::interp::antesDePaso(game);
             game.step();
             if (slowThr > 0) vs::watchFrame(game, (SDL_GetPerformanceCounter() - s0) * 1000.0 / freq, slowThr);
             if (game.prof && game.room != roomBefore) game.profDump(); // perfil aislado del frame de cambio de room
@@ -394,7 +397,7 @@ int main(int argc, char** argv) {
         Uint64 d0 = SDL_GetPerformanceCounter();
         gfx::setDiscard(discardEvery > 0 && game.frame % discardEvery == 0);
         bool noDraw = !game.drawEventsEnabled || game.stepAborted;   // draw_enable_drawevent(false) o paso cortado por cambio de sala: no se dibuja (GMS1)
-        if (!noDraw) game.draw();
+        if (!noDraw) { if (tresImagenes) { vs::interp::dibuja(game, 0.4, false); vs::interp::dibuja(game, 0.8, true); } else game.draw(); }
         glFinish();
         double drawMs = (SDL_GetPerformanceCounter() - d0) * 1000.0 / freq;
         game.perfFrame(stepMs, drawMs);
