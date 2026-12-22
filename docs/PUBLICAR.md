@@ -1,28 +1,28 @@
-# Samurai Gunn para PS Vita · 0.1.1-alpha
+# Samurai Gunn para PS Vita · 0.1.2-alpha
 
 Port **no oficial** de *Samurai Gunn* (Steam, App ID 239090, build 870919). El VPK **no trae nada del juego**: necesita los archivos de **tu copia de Steam**. Hecho con ayuda de IA. Sin relación con los autores del juego.
 
-> **Versión de prueba.** Lo marcado con ✅ se vio en dos Vitas reales (PCH-1101, 3.65) con una build anterior. **Este VPK solo se ha probado en el PC y en el emulador Vita3K**.
+> **Versión de prueba.** Lo marcado con ✅ se vio en Vitas reales (firmware 3.65) con este mismo VPK, salvo que se diga otra cosa, y **con jugadores simulados**: todavía no la ha jugado nadie con sus manos.
 
 ## Novedades
-- **Las espadas ya matan.** En la 0.1.0 los golpes no hacían nada y las partidas no terminaban. Afectaba también a los ninjas de Survival y al selector de mapas.
-- Arreglado un cuelgue al empezar una partida de 4 desde el menú.
-- Menos espera al entrar en un mapa (sin medir aún en la consola).
-- En red, si las consolas dejan de ir iguales, la partida se para y lo dice.
+- La cámara de final de ronda ya se ve bien. En la 0.1.1 un recuadro tapaba parte de la imagen y el resto se quedaba congelado.
+- Los mandos 2 a 4 ya pueden unirse aunque las opciones se guardaran jugando con uno solo.
+- Mucha menos espera al entrar en un mapa: 0,05 s en `for_canyon` (antes 0,2–0,4) y 0,5 s en el duelo del monte Fuji (antes casi 5).
+- Al salir de una partida ad hoc, el juego espera a que vuelva el Wi-Fi y avisa si no vuelve (sin confirmar en consola).
 
 ## Estado
 | Cosa | Estado |
 |---|---|
-| Conversión del primer arranque (unos 2 min y medio) | ✅ |
-| Menús y combate de 4 (luchadores simulados) a 40 fps, el tope del original | ✅ |
-| Partida entre dos consolas por Wi-Fi | ✅ |
+| Conversión del primer arranque (2 min y medio a 3) | ✅ |
+| Versus, Master of the House, Showdown Shogun y Survival con 4 luchadores simulados, a 40 fps, el tope del original | ✅ (tres de ellos, con la build anterior) |
+| Partida entre dos consolas por Wi-Fi, 2 minutos | ✅ |
+| Opciones y estadísticas guardadas | ✅ |
 | **Partida por ad hoc** | ⬜ sin confirmar |
-| Los cuatro modos de principio a fin y el guardado | 🖥️ solo en PC |
-| Sonido (nadie lo ha escuchado), mandos 2–4 | ⬜ sin probar |
+| Sonido (nadie lo ha escuchado), mandos reales 2–4, partidas con personas | ⬜ sin probar |
 
 ## ⚠️ Problemas conocidos
-- **Ad hoc:** en la prueba, las consolas no recuperaron solas el Wi-Fi. Esta versión intenta arreglarlo, sin confirmar. Si te pasa: cierra el juego y activa el Wi-Fi en Ajustes, o reinicia la consola.
-- Pausa al entrar en un mapa (0,3 a 0,7 s medidos en la 0.1.0).
+- **Ad hoc:** en una prueba anterior, las consolas no recuperaron solas el Wi-Fi. Si te pasa: cierra el juego y activa el Wi-Fi en Ajustes, o reinicia la consola.
+- Tirones sueltos de 30 a 140 ms en combate. Varios mapas grandes no se han medido en la consola.
 
 ## Instalación
 1. Vita con HENkaku/Ensō y `libshacccg.suprx` instalado.
@@ -32,4 +32,4 @@ Port **no oficial** de *Samurai Gunn* (Steam, App ID 239090, build 870919). El V
 
 **Jugar en red:** al abrir la aplicación, mantén **R** (Wi-Fi) o **L** (ad hoc) en todas las consolas. Todas con la misma versión.
 
-SHA-256 de `samuraigunn.vpk`: `00aba8d3dd231837ec768165d3860e0a65acd062fc05d32a8a40bd35603903a7`
+SHA-256 de `samuraigunn.vpk`: `9156d533d961a5808a0ba4b832aa33c95457b8b8daf16409bf0feebef1f09e35`

@@ -6,7 +6,6 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 | Lo puede hacer la IA | Solo el usuario | Abierto |
 |---|---|---|
 | Terminar la prueba ad hoc: el sistema activa el modo, pero la partida no se ha confirmado | Mirar las dos consolas tras la prueba ad hoc | ¿Viaja el UDP normal por ad hoc en la Vita? |
-| Publicar la 0.1.2 (espera el visto bueno del usuario): la 0.1.1 aún tiene el fallo de la cámara y el de los mandos 2–4 | | |
 | Medir en consola la entrada a `fort_clamp`, `cem_crossing` y los demás mapas durante una partida | | |
 | Menú MODS propio (el heredado está apagado: tiene trucos de otros juegos) | Oír si el sonido es correcto | |
 
@@ -19,7 +18,7 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 | H3 | Partida completa jugable | ✅ 0.1.2 en consola: Versus, Master of the House, Showdown Shogun y Survival con 4 mandos simulados · ⬜ con personas |
 | H4 | 40 pasos por segundo en zonas pesadas | ✅ `for_canyon`, `for_bamboohouse`, `cem_crossing`, `mount_climb` y duelos · ⬜ resto de mapas |
 | H5 | Ad hoc entre varias Vitas | Wi-Fi: ✅ dos consolas · ad hoc: ⬜ sin confirmar |
-| H6 | VPK público | 0.1.1-alpha (prueba): `PUBLICAR.md` |
+| H6 | VPK público | 0.1.2-alpha (prueba): `PUBLICAR.md` |
 
 ## Qué se ha visto
 | Cosa | Estado |
@@ -48,7 +47,7 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 |---|---|---|---|---|---|---|
 | 22-12-2026 | 0.1.0-alpha `e7673678…ed695c35` | 28,5 MB de heap | 6 MB de texturas; quedan 64 MB libres | 40/40 | 444/222 | ⚠️ publicada con el fallo de las espadas |
 | 22-12-2026 | 0.1.1-alpha `00aba8d3…603903a7` | sin medir | sin medir | 40/40 (Vita3K) | 444/222 pedidos | 🖥️ PC y Vita3K; publicada como prueba |
-| 22-12-2026 | 0.1.2 `9156d533…f1f09e35` (sin publicar) | 28 MB de heap (hasta 51 reservados); 117 MB libres | 6 MB de texturas; quedan 69 MB libres | 40/40; tirones sueltos de 30–140 ms | 444/222 | ✅ cuatro modos y Wi-Fi en consola |
+| 22-12-2026 | 0.1.2-alpha `9156d533…f1f09e35` | 28 MB de heap (hasta 51 reservados); 117 MB libres | 6 MB de texturas; quedan 69 MB libres | 40/40; tirones sueltos de 30–140 ms | 444/222 | ✅ cuatro modos y Wi-Fi en consola; publicada como prueba |
 
 ## Fallos resueltos
 | Síntoma | Causa | Arreglo |

@@ -6,7 +6,7 @@ El VPK **no trae nada del juego**: es un motor compatible con GameMaker Studio 1
 [12B6Vita](https://github.com/Botarguirix/12B6Vita)) que lee los archivos originales de **tu copia de Steam**. Hecho con ayuda de IA.
 No tiene relación con los autores del juego.
 
-> **Estado (22-12-2026): visto en tres Vitas reales: instalación, los cuatro modos con mandos simulados a 40 pasos por segundo, guardados y partida por Wi-Fi. El ad hoc no está confirmado, nadie ha escuchado el sonido y falta jugarlo con personas. Esto es la 0.1.2, aún sin publicar: en la 0.1.1 falla la cámara de final de ronda y a veces no se pueden unir los mandos 2–4; en la 0.1.0, además, las espadas no matan.**
+> **Estado (22-12-2026): visto en tres Vitas reales: instalación, los cuatro modos con mandos simulados a 40 pasos por segundo, guardados y partida por Wi-Fi. El ad hoc no está confirmado, nadie ha escuchado el sonido y falta jugarlo con personas. Usa la 0.1.2: en la 0.1.1 falla la cámara de final de ronda y a veces no se pueden unir los mandos 2–4; en la 0.1.0, además, las espadas no matan.**
 > La partida en red (ad hoc y Wi-Fi) está programada y probada en PC y emulador: [docs/ADHOC.md](docs/ADHOC.md). Detalle: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Instalación
