@@ -1,2 +1,33 @@
 # SamuraiGunnVita
-Port de Prueba para revisar la funcionalidad ADHOC para psvita
+
+Port de prueba para revisar la funcionalidad **ad hoc** en PS Vita, con *Samurai Gunn* (Steam, App ID 239090).
+
+El VPK **no trae nada del juego**: es un motor compatible con GameMaker Studio 1 (código propio, el mismo de
+[12B6Vita](https://github.com/Botarguirix/12B6Vita)) que lee los archivos originales de **tu copia de Steam**. Hecho con ayuda de IA.
+No tiene relación con los autores del juego.
+
+> **Estado (22-12-2026): probado en PC y en el emulador Vita3K. Todavía NO se ha probado en una Vita real.**
+> El modo ad hoc aún no está hecho. Detalle: [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Instalación
+1. Vita con HENkaku/Ensō y `libshacccg.suprx` instalado (lo pide vitaGL).
+2. Instala `samuraigunn.vpk`.
+3. Copia estos archivos de `Steam/steamapps/common/Samurai Gunn/`, **sin convertir nada**, a `ux0:data/samuraigunn/game/`:
+   `data.win`, `m_vdrums.ogg`, `m_vkoto.ogg`, `m_vrapdrums.ogg`, `m_vshaker.ogg`, `m_vvoice.ogg`.
+   No hacen falta el `.exe` ni las `.dll`.
+4. Deja unos **550 MB libres**: 263 MB de los originales y otros 260 MB que prepara la propia consola la primera vez.
+5. Abre la aplicación. El primer arranque muestra una barra de progreso; los siguientes van directos.
+
+## Controles
+| Vita | Acción |
+|---|---|
+| Stick izquierdo / cruceta | Moverse |
+| X | Saltar, aceptar, unirse |
+| Cuadrado | Espada |
+| Círculo o R | Pistola |
+| Triángulo | Atrás (en el título **cierra el juego**) |
+
+Jugadores 2 a 4: mandos emparejados en PS TV (o en Vita con un plugin de mandos).
+
+## Compilar
+VitaSDK y CMake; ver [docs/TESTING.md](docs/TESTING.md). Bibliotecas: vitaGL (LGPL-3.0), stb, libvorbis, zlib; fuentes SIL OFL 1.1.

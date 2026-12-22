@@ -1,0 +1,32 @@
+# Pruebas de Samurai Gunn
+
+`work/` y `build/` no se suben. `work/datos2/vsdata` es la conversión hecha en PC solo para probar en PC; nunca va a la Vita.
+
+## PC
+```
+cmake -S motor -B build/pc -G Ninja -DVS_AOT=OFF && cmake --build build/pc
+build/pc/vsconv all <data.win> <salida>
+build/pc/vsrunner <vsdata> "<carpeta de Steam>" <partidas> [--turbo --det 1 --frames N --shot FRAME archivo.bmp --warp SALA FRAMES DESTINO]
+```
+| Herramienta | Cómo se activa | Para qué |
+|---|---|---|
+| Mandos simulados | PC `VS_PADS=N VS_PADDESDE=FRAME`; Vita `save/pads.txt` con `N FRAME` | Partidas sin jugadores, siempre iguales |
+| Salto de sala | PC `--warp`; Vita `save/warp.txt` con `rm_title 20 for_canyon` | Llegar a una sala |
+| Grabar sonido | PC `VS_GRABASON=archivo` (sin `--det`, que lo apaga) | Comprobar que hay señal |
+| `tools/faltan.py` | con `data.win` | Funciones de GameMaker sin implementar |
+| Vigilante del arranque | siempre, en `save/boot.txt` | Si el inicio pasa de 15 s, dice en qué función está |
+
+## Vita (compilar) y Vita3K
+```
+bash tools/vitagl.sh        # una vez; necesita el código de vitaGL en work/vitagl
+VITASDK=... cmake -S motor -B build/vita -G Ninja -DVS_AOT=OFF -DCMAKE_TOOLCHAIN_FILE=$VITASDK/share/vita.toolchain.cmake
+cmake --build build/vita    # build/vita/samuraigunn.vpk
+pwsh tools/vita3k.ps1 -Tag combate -Segundos 60 -Cada 5 -Pruebas 'warp.txt=rm_title 20 for_canyon;pads.txt=4 0'
+```
+Perfil aislado en `work/vita3k`. **Los fps de Vita3K no valen como medida de la consola.** Allí vitaGL informa mal de la memoria libre,
+y por eso el registro marca `[VMEM-bound]` sin que falte memoria.
+
+## Ciclo en la Vita (pedir antes permiso y turno)
+1. `tools/va.sh system snapshot` → IP y `foreground`.
+2. `tools/deploy.sh` → sube con nombre único, instala, lanza.
+3. Cerrar la app y bajar `save/vsrunner.log` y `save/boot.txt` (nunca leerlos con el juego abierto).

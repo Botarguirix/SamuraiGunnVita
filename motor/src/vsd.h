@@ -1,0 +1,103 @@
+// Lector del formato VSD (exportado desde data.win por tools/export_vsdata.csx).
+#pragma once
+#include <algorithm>
+#include <cstdint>
+#include <string>
+#include <vector>
+#include <unordered_map>
+
+namespace vs {
+
+struct TPage { uint16_t sx, sy, sw, sh, tx, ty, tw, th, bw, bh; int tex; };
+struct Mask { uint32_t w = 0, h = 0; std::vector<uint8_t> bits; // filas de (w+7)/8 bytes, MSB primero
+    bool get(int x, int y) const {
+        if (x < 0 || y < 0 || (uint32_t)x >= w || (uint32_t)y >= h) return false;
+        uint32_t stride = (w + 7) / 8;
+        return (bits[y * stride + (x >> 3)] >> (7 - (x & 7))) & 1;
+    }
+    // caja de los pixeles puestos (calculada la primera vez): fuera de ella get() es siempre false. Vacia: bx0 > bx1
+    mutable int bx0 = 0, by0 = 0, bx1 = -1, by1 = -1; mutable bool bReady = false;
+    void bounds() const {
+        if (bReady) return;
+        bReady = true; bx0 = (int)w; by0 = (int)h; bx1 = -1; by1 = -1;
+        for (uint32_t y = 0; y < h; y++) for (uint32_t x = 0; x < w; x++)
+            if (get((int)x, (int)y)) { bx0 = std::min(bx0, (int)x); bx1 = std::max(bx1, (int)x); by0 = std::min(by0, (int)y); by1 = std::max(by1, (int)y); }
+        if (bx1 < 0) { bx0 = 0; by0 = 0; bx1 = -1; by1 = -1; }
+    }
+    bool empty() const { bounds(); return bx1 < bx0; }
+    // Distancia (en bloques de 4x4, contando diagonales como 1) al bloque con pixeles mas cercano. Permite saltar huecos al comparar mascaras giradas
+    mutable std::vector<uint8_t> dist; mutable int dw = 0;
+    int bloques(int x, int y) const {   // (x, y) dentro de la mascara
+        if (dist.empty()) {
+            dw = ((int)w + 3) / 4; const int dh = ((int)h + 3) / 4; dist.assign((size_t)dw * dh, 255);
+            for (int j = 0; j < (int)h; j++) for (int i = 0; i < (int)w; i++) if (get(i, j)) dist[(size_t)(j / 4) * dw + i / 4] = 0;
+            auto en = [&](int i, int j) { return i < 0 || j < 0 || i >= dw || j >= dh ? 254 : std::min<int>(254, dist[(size_t)j * dw + i]); };
+            for (int j = 0; j < dh; j++) for (int i = 0; i < dw; i++) { uint8_t& q = dist[(size_t)j * dw + i]; q = (uint8_t)std::min<int>(q, 1 + std::min({en(i - 1, j), en(i - 1, j - 1), en(i, j - 1), en(i + 1, j - 1)})); }
+            for (int j = dh - 1; j >= 0; j--) for (int i = dw - 1; i >= 0; i--) { uint8_t& q = dist[(size_t)j * dw + i]; q = (uint8_t)std::min<int>(q, 1 + std::min({en(i + 1, j), en(i + 1, j + 1), en(i, j + 1), en(i - 1, j + 1)})); }
+        }
+        return dist[(size_t)(y / 4) * dw + x / 4];
+    }
+};
+struct Sprite {
+    std::string name; uint32_t w = 0, h = 0; int ox = 0, oy = 0;
+    int ml = 0, mr = 0, mt = 0, mb = 0; uint32_t bboxmode = 0, sepmasks = 0;
+    std::vector<int> frames; std::vector<Mask> masks;
+};
+struct Background { std::string name; int tpag = -1; bool transparent = false, smooth = false; };
+struct Glyph { uint16_t ch, x, y, w, h; int16_t shift, offset; };
+struct Font {
+    std::string name, display; float size = 0; bool bold = false, italic = false;
+    int tpag = -1; float sx = 1, sy = 1; std::vector<Glyph> glyphs;
+    std::unordered_map<uint32_t, int> byChar;
+};
+struct Sound { std::string name, type, file; uint32_t flags = 0; float volume = 1, pitch = 1; int audioId = -1, embedded = -1; };
+
+#pragma pack(push, 1)
+struct Ins { uint8_t op, t1, t2, cmp; int16_t inst; uint8_t extra, flags; int32_t a, b; };
+#pragma pack(pop)
+static_assert(sizeof(Ins) == 16, "Ins");
+
+struct Code { std::string name; uint32_t argc = 0, locals = 0; std::vector<Ins> ins; };
+struct Script { std::string name; int code = -1; };
+struct Event { int type; uint32_t sub; int code; };
+struct Object {
+    std::string name; int sprite = -1; bool visible = true, solid = false; int depth = 0;
+    bool persistent = false; int parent = -1, mask = -1; std::vector<Event> events;
+};
+struct RoomBg { bool enabled, foreground; int bg; int x, y; bool htiled, vtiled; int hspeed, vspeed; bool stretch; };
+struct RoomView { bool enabled; int vx, vy, vw, vh, px, py, pw, ph; uint32_t bx, by; int hs, vs; int obj; };
+struct RoomInst { int x, y, obj; uint32_t id; int code; float sx, sy; uint32_t color; float rot; };
+struct RoomTile { int x, y, bg, sx, sy; uint32_t w, h; int depth; uint32_t id; float scx, scy; uint32_t color; };
+struct Room {
+    std::string name, caption; uint32_t w = 0, h = 0, speed = 30; bool persistent = false;
+    uint32_t bgcolor = 0; bool drawbg = true; int code = -1; uint32_t flags = 0;
+    std::vector<RoomBg> bgs; std::vector<RoomView> views; std::vector<RoomInst> insts; std::vector<RoomTile> tiles;
+};
+struct TexInfo { int w, h; };
+
+struct GameData {
+    std::string name; uint32_t winW = 0, winH = 0;
+    std::vector<int> roomOrder;
+    std::vector<std::string> strings;
+    std::vector<TexInfo> textures;
+    std::vector<TPage> tpages;
+    std::vector<Sprite> sprites;
+    std::vector<Background> backgrounds;
+    std::vector<Font> fonts;
+    uint32_t embeddedAudio = 0;
+    std::vector<Sound> sounds;
+    std::vector<std::string> functions;
+    std::vector<double> doubles;
+    std::vector<Code> codes;
+    std::vector<std::string> varNames;
+    std::vector<Script> scripts;
+    std::vector<Object> objects;
+    std::vector<Room> rooms;
+
+    // indices por nombre (assets)
+    std::unordered_map<std::string, int> spriteByName, bgByName, soundByName, objByName, roomByName, scriptByName, fontByName;
+
+    bool load(const std::string& path, std::string& err);
+};
+
+} // namespace vs
