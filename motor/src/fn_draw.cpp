@@ -1067,11 +1067,18 @@ void Game::draw() {
 
     if (std::getenv("VS_VISTAS") && frame % 100 == 0) logf("[vistas] %d app %dx%d vista %g,%g %gx%g puerto %g,%g %gx%g gui %d%c", (int)viewsEnabled, appW, appH, views[0].xview, views[0].yview, views[0].wview, views[0].hview, views[0].xport, views[0].yport, views[0].wport, views[0].hport, gGuiDbg(), 10);
     if (viewsEnabled) {
+        // GMS 1: el conjunto de los puertos se estira hasta llenar la application_surface. El acercamiento de la camara al acabar una ronda
+        // cuenta con ello: baja vista y puerto a la mitad y amplia el centro de la superficie.
+        double esx = 1, esy = 1;
+        if (gMomoDraw && gAppSurf && appPedida) {
+            double mx = 0, my = 0; for (int v = 0; v < 8; v++) if (views[v].visible) { mx = std::max(mx, views[v].xport + views[v].wport); my = std::max(my, views[v].yport + views[v].hport); }
+            if (mx > 0 && my > 0) { esx = appW / mx; esy = appH / my; }
+        }
         for (int v = 0; v < 8; v++) {
             auto& vw = views[v];
             if (!vw.visible) continue;
             viewCurrent = v;
-            gfx::setCamera(vw.xview, vw.yview, vw.wview, vw.hview, vw.xport, vw.yport, vw.wport, vw.hport, vw.angle);
+            gfx::setCamera(vw.xview, vw.yview, vw.wview, vw.hview, vw.xport * esx, vw.yport * esy, vw.wport * esx, vw.hport * esy, vw.angle);
             cull = vw.angle == 0; cl = vw.xview - 2; ct = vw.yview - 2; cr = vw.xview + vw.wview + 2; cb = vw.yview + vw.hview + 2;
             drawScene();
             cull = false;

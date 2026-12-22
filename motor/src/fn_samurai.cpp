@@ -111,6 +111,21 @@ VS_FN(mp_linear_path_object) {
     pon(lx, ly); return Value(ok ? 1.0 : 0.0);
 }
 
+// Las opciones guardadas dicen con que juega cada jugador. Si se guardaron con un solo mando, los jugadores 2 a 4 quedan con el teclado y
+// no pueden unirse aunque otro dia se abra el juego con 4 mandos. En el titulo, si a un mando conectado no le toca jugador, se mantiene
+// F12 (la autoconfiguracion del propio juego). Una vez por combinacion de mandos: si no falta nada, no se tocan los controles del usuario.
+void mandosConfigura(Game& g) {
+    static int var = -2, visto = -1, quedan = 0, espera = 0;
+    if (var == -2) { var = -1; for (size_t k = 0; k < g.d.varNames.size(); k++) if (g.d.varNames[k] == "usejoystick") var = (int)k; }
+    if (var < 0 || g.room < 0 || g.d.rooms[g.room].name != "rm_title") { if (quedan) { quedan = 0; g.in.phys[123] = false; } espera = 0; return; }
+    if (quedan) { g.in.phys[123] = --quedan > 0; return; }
+    if (++espera < 5) return;   // que el titulo haya leido ya las opciones
+    int con = 0, falta = 0; const Value& u = g.globals[var];
+    for (int p = 1; p < 4; p++) if (g.in.extra[p - 1].con) { con |= 1 << p; if (u.t == VT::Arr && !u.get(0, p).truthy()) falta |= 1 << p; }
+    if (falta && con != visto) { quedan = 40; logf("[mando] mandos sin jugador (0x%X): autoconfiguracion\n", falta); }
+    visto = con;
+}
+
 // Pruebas: n mandos simulados (1-4) que pulsan al azar, siempre la misma secuencia. En PC VS_PADS=N (y VS_PADDESDE=FRAME); en la
 // Vita save/pads.txt con "N FRAME". En los menus (salas rm_*) solo X: triangulo o subir acabarian en salir del juego.
 void mandosAzar(Game& g, int n, int desde) {
@@ -118,10 +133,12 @@ void mandosAzar(Game& g, int n, int desde) {
     for (int p = 0; p < n && p < 4; p++) {
         bool* b = p ? g.in.extra[p - 1].btn : g.in.gpBtn; float* ax = p ? g.in.extra[p - 1].ax : g.in.gpAxis;
         if (p) g.in.extra[p - 1].con = true;
-        if (g.frame < hasta[p] || g.frame < desde) continue;
+        static bool ult[4]; static float ultAx[2];   // la Vita relee el mando 1 en cada paso: repetir lo ultimo mientras dure la pulsacion
+        if (g.frame < hasta[p] || g.frame < desde) { if (!p && g.frame >= desde) { for (int k = 0; k < 4; k++) b[k] = ult[k]; ax[0] = ultAx[0]; ax[1] = ultAx[1]; } continue; }
         r = r * 1103515245u + 12345u; const uint32_t q = r >> 8; hasta[p] = g.frame + 4 + (int)(q >> 14 & 7);
         for (int k = 0; k < 4; k++) b[k] = (q >> k & 3) == 3 && (!menu || k == 0);
         ax[0] = (float)((int)(q >> 6 & 3) % 3 - 1); ax[1] = !menu && (q >> 9 & 7) == 0 ? -1.f : 0.f;
+        if (!p) { for (int k = 0; k < 4; k++) ult[k] = b[k]; ultAx[0] = ax[0]; ultAx[1] = ax[1]; }
     }
 }
 } // namespace vs

@@ -61,6 +61,8 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 | La Vita se cerraba al arrancar, siempre en el mapa 35 | Una superficie por miniatura de mapa: la GPU solo admite 48 destinos de dibujo | La miniatura se queda solo con la textura; tope de 46 con aviso |
 | Tirones de 25–260 ms en combate | Se abría cada sonido al sonar por primera vez para ver si era Ogg | Lista hecha al convertir (`snd/ogg_dentro.txt`) |
 | Conversión parada en 0 % dos minutos | El progreso no contaba los sonidos | Barra con «Sonidos del juego N/252» |
+| Al acercarse la cámara al final de una ronda, un recuadro tapaba parte de la imagen y el resto se quedaba congelado | La superficie del juego no tomaba el tamaño pedido (480×272) y el puerto no se estiraba hasta llenarla, como en GMS 1 | `surface_resize` guarda el tamaño aunque aún no exista; los puertos se escalan (`fn_draw.cpp`) · 🖥️ PC |
+| Con 2 a 4 mandos ya conectados al abrir, solo podía unirse el jugador 1 | Las opciones guardadas con un solo mando dejan a los demás con el teclado | En el título, si a un mando no le toca jugador, se lanza la autoconfiguración del juego (`mandosConfigura`) · 🖥️ PC |
 | Tras la prueba ad hoc, consola sin Wi-Fi | El port no apagaba el ad hoc y, si no había nadie, esperaba un botón | `redApaga` (⬜ sin confirmar) |
 | Vita3K colgado en el primer dibujo | El logo de arranque de vitaGL no termina en el emulador | vitaGL compilada sin logo (`tools/vitagl.sh`) |
 

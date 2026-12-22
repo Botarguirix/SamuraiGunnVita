@@ -152,16 +152,20 @@ VS_FN(audio_is_paused) { int i = a[0].ival(); return Value(audio::paused(i >= kI
 // o "FRAME DURACION e EJE VALOR" (0-1 izquierdo, 2-3 derecho; -1 a 1). "info N" anota el submarino cada N frames.
 bool gGuionBoton[16] = {};   // botones del guion que tambien cuentan como pulsados en main_vita (menu MODS: SELECT = 8, cruz = 0...)
 void guionMando(Game& g, const std::string& dir) {
-    struct Ev { int f, d; char t; int k; float v; }; static std::vector<Ev> ev; static int info = 0; static bool leido = false; struct Gl { int f, v; double x; }; static std::vector<Gl> glob;   // "global FRAME NOMBRE VALOR"
+    struct Ev { int f, d; char t; int k; float v; }; static std::vector<Ev> ev; static int info = 0; static bool leido = false; struct Gl { int f, v; double x; }; static std::vector<Gl> glob; static std::vector<std::pair<int, std::string>> mira;   // "global FRAME NOMBRE VALOR"
     if (!leido) {
         leido = true;
         if (FILE* f = std::fopen((dir + "/guion.txt").c_str(), "r")) {
             char l[128];
-            while (std::fgets(l, sizeof l, f)) { Ev e{0, 0, 0, 0, 0}; if (std::sscanf(l, "info %d", &info) == 1) continue; char nm[64]; int gf; double gv; if (std::sscanf(l, "global %d %63s %lf", &gf, nm, &gv) == 3) { for (size_t k = 0; k < g.d.varNames.size(); k++) if (g.d.varNames[k] == nm) glob.push_back({gf, (int)k, gv}); continue; } if (std::sscanf(l, "%d %d %c %d %f", &e.f, &e.d, &e.t, &e.k, &e.v) >= 4) ev.push_back(e); }
+            while (std::fgets(l, sizeof l, f)) { Ev e{0, 0, 0, 0, 0}; if (std::sscanf(l, "info %d", &info) == 1) continue; char nm[64]; if (std::sscanf(l, "mira %63s", nm) == 1) { for (size_t k = 0; k < g.d.varNames.size(); k++) if (g.d.varNames[k] == nm) { mira.push_back({(int)k, "?"}); break; } continue; } int gf; double gv; if (std::sscanf(l, "global %d %63s %lf", &gf, nm, &gv) == 3) { for (size_t k = 0; k < g.d.varNames.size(); k++) if (g.d.varNames[k] == nm) glob.push_back({gf, (int)k, gv}); continue; } if (std::sscanf(l, "%d %d %c %d %f", &e.f, &e.d, &e.t, &e.k, &e.v) >= 4) ev.push_back(e); }
             std::fclose(f); logf("[guion] %d ordenes de mando\n", (int)ev.size());
         }
     }
     for (auto& q : glob) if (q.f == g.frame) g.globals[q.v] = Value(q.x);
+    for (auto& [v, antes] : mira) {   // "mira NOMBRE": anota esa variable global cada vez que cambia (marcador, fin de partida)
+        std::string t; const Value& gv = g.globals[v]; if (gv.t != VT::Arr) t = gv.toString(); else for (int i = 0; i < 4; i++) t += gv.get(0, i).toString() + " ";
+        if (t != antes) { antes = t; logf("[mira] %d %s: %s\n", g.frame, g.d.varNames[v].c_str(), t.c_str()); }
+    }
     if (ev.empty() && !info) return;
     static bool puesto[32] = {}; static bool eje[4] = {};
     for (int k = 0; k < 32; k++) if (puesto[k]) { puesto[k] = false; g.in.gpBtn[k] = false; if (k < 16) gGuionBoton[k] = false; }

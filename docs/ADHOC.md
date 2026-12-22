@@ -19,9 +19,10 @@ Las opciones y estadísticas de la partida en red van aparte (`save/red/`) y emp
 | Retardo | 2 pasos = 50 ms a 40 pasos/s |
 | Paquetes perdidos | Cada paquete repite todo lo que el otro no ha confirmado |
 | Azar, hora y sonido | La semilla la reparte el anfitrión (el identificador más bajo); la hora y «¿sigue sonando?» se cuentan en pasos |
-| Comprobación | Huella del estado cada 40 pasos; si difiere, el registro dice `[red] DESINCRONIZADO` y el paso. **De momento no avisa en pantalla ni lo corrige** |
+| Comprobación | Huella del estado cada 40 pasos; si difiere, el registro dice `[red] DESINCRONIZADO` y el paso. La partida se para en todas las consolas y sale un aviso |
 | Desconexión | Tras 8 s sin noticias de alguien, aviso y fin de la partida |
 | Transporte | UDP, puerto 27990. En ad hoc, el sistema activa la red (`sceNetCheckDialog`) y da la lista de consolas (`sceNetCtlAdhocGetPeerList`) |
+| Volver al Wi-Fi | Al terminar se apaga el ad hoc y se espera hasta 30 s a que el Wi-Fi que había vuelva a tener dirección; `boot.txt` dice `wifi recuperado` o `wifi NO vuelve`, y en ese caso sale un aviso (⬜ sin probar en consola) |
 | Mezcla | No se unen Vita y PC, ni versiones distintas de `data.win` |
 
 Código: `motor/src/red.cpp` (común) y `redSistema`, `redSala`, `redPrepara` en `motor/src/main_vita.cpp`.

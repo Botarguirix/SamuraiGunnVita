@@ -127,7 +127,7 @@ static void stopSampler(const char* path) {
 #endif
 
 #include "red.h"
-namespace vs { void mandosAzar(Game& g, int n, int desde); }
+namespace vs { void mandosAzar(Game& g, int n, int desde); void mandosConfigura(Game& g); }
 int main(int argc, char** argv) {
     std::string dataDir = argc > 1 ? argv[1] : "build/vsdata";
     std::string gameDir = argc > 2 ? argv[2] : "C:/Program Files (x86)/Steam/steamapps/common/ValdisStoryAbyssalCity";
@@ -370,6 +370,7 @@ int main(int argc, char** argv) {
                 std::map<int, std::array<int, 3>> m; const auto& v = game.views[0]; for (auto& p : game.insts) if (p->alive && p->active) { auto& q = m[p->obj]; q[0]++; q[1] += p->speed != 0; q[2] += p->x > v.xview - 300 && p->x < v.xview + v.wview + 300 && p->y > v.yview - 300 && p->y < v.yview + v.hview + 300; }
                 for (auto& e : m) std::printf("censo %d %s padre %s: mueven %d, cerca %d, step %d%d%d choques %d\n", e.second[0], game.d.objects[e.first].name.c_str(), game.d.objects[e.first].parent >= 0 ? game.d.objects[game.d.objects[e.first].parent].name.c_str() : "-", e.second[1], e.second[2], game.findEvent(e.first, 3, 1).code >= 0, game.findEvent(e.first, 3, 0).code >= 0, game.findEvent(e.first, 3, 2).code >= 0, (int)game.collisionPairs[e.first].size());
             }
+            static const bool cfg = std::getenv("VS_PADS") != nullptr; if (cfg && !red::activa()) vs::mandosConfigura(game);
             vs::guionMando(game, saveDir);
             if (red::activa() && !red::intercambia(game)) { std::printf("%s\n", red::motivo().c_str()); quit = true; break; }
             game.inputBeginFrame();

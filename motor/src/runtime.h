@@ -314,7 +314,8 @@ public:
     int drawHalign = 0, drawValign = 0; int blendMode = 0; bool drawEventsEnabled = true;
     bool stepAborted = false;   // GMS 1.4: room_goto a mitad de paso corta el resto del paso y ese frame no se dibuja
     uint32_t drawColour = 0xFFFFFF; double drawAlpha = 1;
-    int appSurface = -1; bool appSurfaceDraw = true; int appW = 0, appH = 0;   // Momodora: application_surface (fn_draw.cpp)   // Momodora: draw_set_colour / draw_set_alpha (fn_momo.cpp)
+    int appSurface = -1; bool appSurfaceDraw = true, appPedida = false; int appW = 0, appH = 0;   // appPedida: el juego eligio su tamano (surface_resize)
+   // Momodora: application_surface (fn_draw.cpp)   // Momodora: draw_set_colour / draw_set_alpha (fn_momo.cpp)
     bool texInterp = true; bool texRepeat = false;
     struct PrimVert { float x, y, u, v; uint32_t col; float a; };
     int primKind = 0; int primTex = -1; std::vector<PrimVert> prim; SFrame primFrame;

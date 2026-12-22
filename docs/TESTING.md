@@ -19,6 +19,8 @@ build/pc/vsrunner <vsdata> "<carpeta de Steam>" <partidas> [--turbo --det 1 --fr
 | Estado completo | PC `VS_VUELCA=DESDE:CADA:HASTA` | Instancias y variables por frame |
 | Cuelgues | PC `VS_VIGIA=1` | Dice en qué script se ha quedado |
 | Avería de red | PC `VS_REDROMPE=PASO` | Finge una desincronización |
+| Menú y marcador en la Vita | Vita `save/guion.txt`: `420 6 b 0` (frame, duración, botón), `global 550 endpoints 1`, `mira pkills` | Recorre los modos y anota muertes y ganador en el registro |
+| Vuelta al Wi-Fi | Vita `save/reinicia` junto con `red.txt` | **Obligatorio al probar ad hoc a distancia**: si el Wi-Fi no vuelve en 30 s, la consola se reinicia (necesita Ensō) |
 | Cierre solo | Vita `save/fin.txt` con un frame | Imprescindible en ad hoc: sin Wi-Fi no se puede cerrar desde el PC |
 | Volcado de estado | PC `VS_VUELCO=PASO`; Vita `save/vuelco.txt` | `estado.txt`: comparar dos consolas con `diff` |
 | Imagen del juego | Vita `save/captura.txt` con `FRAME CADA` | `save/capN.bmp`; en Vita3K sale vacía |

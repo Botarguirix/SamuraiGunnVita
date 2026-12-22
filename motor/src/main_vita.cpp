@@ -332,7 +332,7 @@ static bool vitaFontGlyph(uint32_t cp, std::vector<uint8_t>& alpha, int& w, int&
     return true;
 }
 
-namespace vs { void mandosAzar(Game& g, int n, int desde); void preparaSonidos(Game& g); }
+namespace vs { void mandosAzar(Game& g, int n, int desde); void mandosConfigura(Game& g); void preparaSonidos(Game& g); }
 // Vigilante del arranque: si Game::init no acaba, anota cada 15 s en boot.txt que codigo y que funcion se estan ejecutando
 namespace gfx { extern volatile int gPasoGfx; extern int gFbosCreated; }
 static vs::Game* gVigGame = nullptr; static volatile bool gVigFin = false;
@@ -348,7 +348,8 @@ static int vigilante(SceSize, void*) {
 
 // ---- Partida en red. Al abrir la aplicacion: L pulsado = ad hoc, R pulsado = Wi-Fi. Pruebas: save/red.txt con
 // "adhoc|wifi PUERTO JUGADORES [ip:puerto...]". Cada llamada del sistema queda en boot.txt con su codigo.
-static bool gRedAdhoc = false, gRedPrueba = false;   // ad hoc encendido; lanzado con save/red.txt
+static int gWifiAntes = -1;   // estado del Wi-Fi antes del ad hoc
+static bool gRedAdhoc = false, gRedPrueba = false, gRedReinicia = false;   // ad hoc encendido; lanzado con save/red.txt
 static void redMarca(const char* q, int r) { char b[96]; std::snprintf(b, sizeof b, "red %s 0x%08X", q, (unsigned)r); bootMark(b); }
 static bool redSistema(bool adhoc, std::string& err) {
     static char mem[256 * 1024];
@@ -359,6 +360,7 @@ static bool redSistema(bool adhoc, std::string& err) {
     redMarca("modulo adhoc", sceSysmoduleLoadModule(SCE_SYSMODULE_PSPNET_ADHOC)); redMarca("sceNetAdhocInit", sceNetAdhocInit());
     SceNetAdhocctlAdhocId id{}; id.type = SCE_NET_ADHOCCTL_ADHOCTYPE_PRODUCT_ID; std::memcpy(id.data, "SGNN00001", 9); redMarca("sceNetAdhocctlInit", sceNetAdhocctlInit(&id));
     SceNetCheckDialogParam p; sceNetCheckDialogParamInit(&p); p.mode = SCE_NETCHECK_DIALOG_MODE_ADHOC_CONN; p.timeoutUs = 0;   // el sistema enciende el ad hoc y pide permiso si hace falta
+    if (sceNetCtlInetGetState(&est) >= 0) gWifiAntes = est; redMarca("wifi antes", gWifiAntes);
     gRedAdhoc = true;
     int r = sceNetCheckDialogInit(&p); redMarca("dialogo", r); if (r < 0) { err = "El sistema no abre la conexion ad hoc."; return false; }
     for (int k = 0; k < 60 * 60 && sceNetCheckDialogGetStatus() == SCE_COMMON_DIALOG_STATUS_RUNNING; k++) { glClearColor(0.05f, 0.05f, 0.1f, 1); glClear(GL_COLOR_BUFFER_BIT); vglSwapBuffers(GL_TRUE); }
@@ -367,9 +369,27 @@ static bool redSistema(bool adhoc, std::string& err) {
     r = sceNetCtlAdhocGetState(&est); redMarca("adhoc estado", r < 0 ? r : est); SceNetInAddr a{}; redMarca("adhoc direccion", sceNetCtlAdhocGetInAddr(&a));
     return true;
 }
-static void redApaga() {   // deja el ad hoc para que la consola vuelva a su Wi-Fi
+// Deja el ad hoc y ESPERA a que la consola recupere el Wi-Fi que tenia; si no vuelve, lo dice. En las pruebas a distancia
+// (save/red.txt) nadie puede tocar la pantalla: con save/reinicia, la consola se reinicia para que el sistema lo conecte.
+static void redApaga() {
     if (!gRedAdhoc) return;
     gRedAdhoc = false; redMarca("adhoc desconectar", sceNetCtlAdhocDisconnect()); redMarca("adhocctl fin", sceNetAdhocctlTerm()); redMarca("adhoc fin", sceNetAdhocTerm());
+    if (gWifiAntes != SCE_NETCTL_STATE_CONNECTED) return;   // no habia Wi-Fi antes: nada que recuperar
+    SceMsgDialogProgressBarParam pb{}; pb.barType = SCE_MSG_DIALOG_PROGRESSBAR_TYPE_PERCENTAGE; pb.msg = (const SceChar8*)"Volviendo al Wi-Fi...";
+    SceMsgDialogParam param; sceMsgDialogParamInit(&param); param.mode = SCE_MSG_DIALOG_MODE_PROGRESS_BAR; param.progBarParam = &pb;
+    const bool dlg = sceMsgDialogInit(&param) >= 0; const uint64_t t0 = sceKernelGetProcessTimeWide(); int est = -1, an = -2; bool ok = false;
+    for (int seguidos = 0; !ok && sceKernelGetProcessTimeWide() - t0 < 30000000ull;) {   // conectado y con direccion durante 1 s seguido
+        SceNetCtlInfo in{}; est = -1; sceNetCtlCheckCallback(); int r = sceNetCtlInetGetState(&est);
+        if (est != an) { an = est; redMarca("wifi estado", r < 0 ? r : est); }
+        seguidos = r >= 0 && est == SCE_NETCTL_STATE_CONNECTED && sceNetCtlInetGetInfo(SCE_NETCTL_INFO_GET_IP_ADDRESS, &in) >= 0 && in.ip_address[0] ? seguidos + 1 : 0; ok = seguidos >= 60;
+        if (dlg) sceMsgDialogProgressBarSetValue(SCE_MSG_DIALOG_PROGRESSBAR_TARGET_BAR_DEFAULT, (int)((sceKernelGetProcessTimeWide() - t0) / 300000));
+        glClearColor(0.05f, 0.05f, 0.1f, 1); glClear(GL_COLOR_BUFFER_BIT); vglSwapBuffers(GL_TRUE);
+    }
+    if (dlg) { sceMsgDialogClose(); for (int k = 0; k < 180 && sceMsgDialogGetStatus() == SCE_COMMON_DIALOG_STATUS_RUNNING; k++) { glClear(GL_COLOR_BUFFER_BIT); vglSwapBuffers(GL_TRUE); } sceMsgDialogTerm(); }
+    redMarca(ok ? "wifi recuperado" : "wifi NO vuelve", (int)((sceKernelGetProcessTimeWide() - t0) / 1000));
+    if (ok) return;
+    if (gRedReinicia) { bootMark("reinicio por wifi"); bgio::flush(); scePowerRequestColdReset(); sceKernelDelayThread(10000000); }
+    if (!gRedPrueba) showError("El Wi-Fi no ha vuelto solo.\n\nAbre Ajustes > Red y activa el Wi-Fi, o reinicia la consola.");
 }
 static bool redSala(std::string& err) {   // barra del sistema con los jugadores encontrados; empieza sola
     SceMsgDialogProgressBarParam pb{}; pb.barType = SCE_MSG_DIALOG_PROGRESSBAR_TYPE_PERCENTAGE; pb.msg = (const SceChar8*)"Buscando jugadores...";
@@ -392,7 +412,7 @@ static std::string redPrepara(const std::string& dataDir, const std::string& sav
     if (gRedBotones & (SCE_CTRL_LTRIGGER | SCE_CTRL_L1)) si = o.adhoc = true; else if (gRedBotones & (SCE_CTRL_RTRIGGER | SCE_CTRL_R1)) si = true;
     if (FILE* f = std::fopen((saveDir + "/red.txt").c_str(), "r")) {
         char m[16] = "", x[40]; int n = 0; if (std::fscanf(f, "%15s", m) == 1) { si = gRedPrueba = true; o.adhoc = !std::strcmp(m, "adhoc"); if (std::fscanf(f, "%d %d", &o.puerto, &n) == 2 && n >= 2 && n <= 4) o.minimo = o.maximo = n; while (std::fscanf(f, "%39s", x) == 1) o.fijos.push_back(x); }
-        std::fclose(f); bootMark("red.txt leido");
+        std::fclose(f); bootMark("red.txt leido"); gRedReinicia = gRedPrueba && vs::testFileExists(saveDir, "reinicia");
     }
     if (!si) return saveDir;
     uint32_t h = 2166136261u; if (FILE* f = std::fopen((dataDir + "/game.vsd").c_str(), "rb")) { static uint8_t b[65536]; size_t n; while ((n = std::fread(b, 1, sizeof b, f)) > 0) for (size_t k = 0; k < n; k++) h = (h ^ b[k]) * 16777619u; std::fclose(f); }
@@ -483,6 +503,7 @@ int main(int, char**) {
     { SceUID vt = sceKernelCreateThread("vs_vigila", vigilante, 0x10000100, 0x4000, 0, SCE_KERNEL_CPU_MASK_USER_2, nullptr); if (vt >= 0) sceKernelStartThread(vt, 0, nullptr); }
     int padsN = 0, padsDesde = 0;   // pruebas: save/pads.txt "N FRAME" = N mandos simulados desde ese frame
     if (FILE* pf = std::fopen((saveDir + "/pads.txt").c_str(), "r")) { if (std::fscanf(pf, "%d %d", &padsN, &padsDesde) < 1) padsN = 0; std::fclose(pf); }
+    for (int p = 1; p < padsN && p < 4; p++) game.in.extra[p - 1].con = true;   // el juego cuenta los mandos al arrancar
     for (int p = 1; p < padsN && p < 4; p++) game.in.extra[p - 1].con = true;
     const std::string partidas = redPrepara(dataDir, saveDir, game);
     if (!game.init(dataDir, gameDir, partidas, err)) { showError("Error al iniciar: " + err); bgio::flush(); sceKernelExitProcess(0); return 0; }
@@ -654,6 +675,7 @@ int main(int, char**) {
         uint64_t t0 = sceKernelGetProcessTimeWide();
         if (!cheatPause) {
             if (padsN) vs::mandosAzar(game, red::activa() ? 1 : padsN, padsDesde);
+            if (!red::activa()) vs::mandosConfigura(game);
             vs::keysApplyPad(game); vs::guionMando(game, saveDir);
             if (red::activa() && !red::intercambia(game)) { showError(red::motivo()); break; }
             game.inputBeginFrame();

@@ -588,7 +588,10 @@ VS_FN(surface_get_width) { int w, h; return Value(gfx::surfaceSize(momoSurfHandl
 VS_FN(surface_get_height) { int w, h; return Value(gfx::surfaceSize(momoSurfHandle(a[0].ival()), w, h) ? (double)h : -1.0); }
 VS_FN(surface_resize) {
     struct Dv { ~Dv() { gfx::gSurfDiv = 1; } } dv; gfx::gSurfDiv = gSurfMitad;
-    int id = a[0].ival(), hd = momoSurfHandle(id); if (!hd) return Value();
+    int id = a[0].ival(), hd = momoSurfHandle(id);
+    // Samurai Gunn la redimensiona en el primer Create, cuando aqui aun no existe (se crea al dibujar): se guarda el tamano pedido
+    if (id == g.appSurface) { g.appPedida = true; if (!hd) { g.appW = std::max(1, a[1].ival()); g.appH = std::max(1, a[2].ival()); return Value(); } }
+    if (!hd) return Value();
     int nh = gfx::surfaceCreate(a[1].ival(), a[2].ival()); if (nh == -1) return Value();
     gfx::surfaceFree(hd); gSurf[id] = nh; if (id == g.appSurface) { g.appW = a[1].ival(); g.appH = a[2].ival(); } return Value();
 }
