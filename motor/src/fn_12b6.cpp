@@ -82,7 +82,7 @@ VS_FN(collision_point) {
     };
     // Con muchas instancias (paredes) solo se prueban las de la rejilla por zonas que puede tocar el punto, en el mismo orden
     static const bool sinRej = std::getenv("VS_SINREJPUNTO") != nullptr; const double tg = a[2].num();
-    const void* G = !sinRej && gAtajos && tg >= 0 && tg < 100000 && tg < (double)g.d.objects.size() && g.instancesOf((int)tg).size() >= 32 ? placeGridGet(g, (int)tg) : nullptr; static std::vector<int> cand;
+    const void* G = !sinRej && tg >= 0 && tg < 100000 && tg < (double)g.d.objects.size() && g.instancesOf((int)tg).size() >= 32 ? placeGridGet(g, (int)tg) : nullptr; static std::vector<int> cand;
     if (G) { placeGridQuery(G, x, y, x, y, cand); const auto& li = g.instancesOf((int)tg); for (int k : cand) { Instance* p = li[k]; if (p->alive && mira(p)) break; } }
     else g.eachTarget(tg, c, mira);
     return Value(f >= 0 ? (double)f : NOONE);

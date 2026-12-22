@@ -36,6 +36,8 @@ Código: `motor/src/red.cpp` (común) y `redSistema`, `redSala`, `redPrepara` en
 | PC, una copia se va | La otra avisa y termina |
 | **Dos Vitas reales por Wi-Fi**, 2500 pasos, encontrándose solas | ✅ Huellas iguales, 40 fps; espera media 0,04 ms (al empezar, 5,2 ms) |
 | **Dos Vitas reales por ad hoc** | ⬜ Llamadas del sistema con código 0; sale «se interrumpirá la conexión a Internet, ¿continuar?»; al decir **Sí** dejan el Wi-Fi. No se sabe aún si se encontraron |
+| **Dos Vitas reales por Wi-Fi (0.1.2)**, 4 jugadores en `for_canyon`, 4800 pasos | ✅ Huellas iguales, 40 fps; una espera a la otra 4–13 ms de media, dentro de los 25 del paso |
+| Una Vita real y Vita3K por Wi-Fi, 2400 pasos | ✅ Huellas iguales |
 | Vita3K, dos emuladores por Wi-Fi, más de 1200 pasos | Huellas iguales |
 | Vita3K, camino ad hoc | El sistema emulado lo acepta y la partida empieza (con la dirección del otro puesta a mano) |
 

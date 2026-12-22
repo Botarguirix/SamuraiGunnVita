@@ -6,8 +6,8 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 | Lo puede hacer la IA | Solo el usuario | Abierto |
 |---|---|---|
 | Terminar la prueba ad hoc: el sistema activa el modo, pero la partida no se ha confirmado | Mirar las dos consolas tras la prueba ad hoc | ¿Viaja el UDP normal por ad hoc en la Vita? |
-| **Instalar la 0.1.1 en consola**: la 0.1.0 publicada tiene un fallo grave (las espadas no matan) | 75 y 76 de nuevo en el Wi-Fi | |
-| Medir en la Vita la entrada a los mapas tras el arreglo | | |
+| Publicar la 0.1.2 (espera el visto bueno del usuario): la 0.1.1 aún tiene el fallo de la cámara y el de los mandos 2–4 | | |
+| Medir en consola la entrada a `fort_clamp`, `cem_crossing` y los demás mapas durante una partida | | |
 | Menú MODS propio (el heredado está apagado: tiene trucos de otros juegos) | Oír si el sonido es correcto | |
 
 ## Hitos
@@ -16,8 +16,8 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 | H0 | Viabilidad y camino elegido | hecho |
 | H1 | PC: arranca, menú, unirse y combate | 🖥️ |
 | H2 | VPK arranca (conversión incluida) | ✅ dos consolas (PCH-1101) |
-| H3 | Partida completa jugable | 🖥️ PC, 0.1.1: los cuatro modos, de principio a fin · ⬜ consola |
-| H4 | 40 pasos por segundo en zonas pesadas | ✅ `for_canyon`, `cem_crossing` · ⬜ resto de mapas |
+| H3 | Partida completa jugable | ✅ 0.1.2 en consola: Versus, Master of the House, Showdown Shogun y Survival con 4 mandos simulados · ⬜ con personas |
+| H4 | 40 pasos por segundo en zonas pesadas | ✅ `for_canyon`, `for_bamboohouse`, `cem_crossing`, `mount_climb` y duelos · ⬜ resto de mapas |
 | H5 | Ad hoc entre varias Vitas | Wi-Fi: ✅ dos consolas · ad hoc: ⬜ sin confirmar |
 | H6 | VPK público | 0.1.1-alpha (prueba): `PUBLICAR.md` |
 
@@ -26,10 +26,11 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 |---|---|
 | Primer arranque: convierte los archivos de Steam en 2 min 20 s – 2 min 34 s y entra solo en el juego | ✅ |
 | Título, elegir modo, unirse 4, combate de 4 (`cem_crossing`): imagen correcta, 40 de 40, lógica 6–8 ms de 25, dibujo 2,5–3 ms | ✅ |
-| Partida por Wi-Fi entre dos consolas: se encuentran solas, 2500 pasos, huellas iguales | ✅ |
-| Entrada a un mapa: 0,3–0,7 s de parón | ✅ medido con la 0.1.0; dos causas quitadas en la 0.1.1 (⬜ sin medir en consola) |
-| Versus: muertes, marcador, duelo final, ganador y elegir otro mapa | 🖥️ PC |
-| Master of the House y Showdown Shogun completos, hasta volver al título; Survival con ninjas, fin y reintento | 🖥️ PC |
+| Partida por Wi-Fi entre dos consolas (0.1.2): 4800 pasos (2 min) a 40 fps, huellas iguales hasta el final | ✅ |
+| Partida por Wi-Fi entre una consola y Vita3K: 2400 pasos, huellas iguales | ✅ |
+| Entrada a un mapa con la 0.1.2: `for_canyon` 49 ms, `for_bamboohouse` 49–62 ms, `showdownfuji` 533 ms (antes 183–384, 239–267 y 4900 ms) | ✅ medido |
+| Versus: muertes, marcador, duelo final y otro mapa | ✅ |
+| Master of the House, Showdown Shogun y Survival: rondas, cámara de final de ronda, marcador, duelo y fin de partida | ✅ |
 | Aviso en pantalla si las consolas dejan de ir iguales (3 copias, avería provocada) | 🖥️ PC |
 | Las 68 salas cargan y aguantan 600–1000 frames con 4 mandos simulados, sin cierres | 🖥️ PC |
 | Título, créditos, elegir modo, unirse de 1 a 4 jugadores, elegir personaje, combate | 🖥️ PC |
@@ -39,14 +40,15 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 | Partida en red de 2 y 4: ver `ADHOC.md` | 🖥️ PC · 🖥️ Vita3K (2, por registro) |
 | Shader de la sangre: compila en la consola; el efecto no se ha mirado de cerca | ⬜ |
 | Sonido: hay señal en título y combate; **nadie lo ha escuchado todavía** | 🖥️ PC |
-| Guardado de opciones y estadísticas: vuelven iguales al reabrir | 🖥️ PC · ⬜ consola |
+| Guardado de opciones y estadísticas: siguen ahí al reabrir | ✅ |
 | Mandos reales 2–4 | ⬜ |
 
 ## Última build
 | Fecha | VPK (SHA-256) | RAM pico | VRAM pico | fps | Relojes | Estado |
 |---|---|---|---|---|---|---|
 | 22-12-2026 | 0.1.0-alpha `e7673678…ed695c35` | 28,5 MB de heap | 6 MB de texturas; quedan 64 MB libres | 40/40 | 444/222 | ⚠️ publicada con el fallo de las espadas |
-| 22-12-2026 | 0.1.1-alpha `00aba8d3…603903a7` | sin medir | sin medir | 40/40 (Vita3K) | 444/222 pedidos | 🖥️ PC y Vita3K (en Vita3K, solo registro: capturas negras); publicada como prueba |
+| 22-12-2026 | 0.1.1-alpha `00aba8d3…603903a7` | sin medir | sin medir | 40/40 (Vita3K) | 444/222 pedidos | 🖥️ PC y Vita3K; publicada como prueba |
+| 22-12-2026 | 0.1.2 `9156d533…f1f09e35` (sin publicar) | 28 MB de heap (hasta 51 reservados); 117 MB libres | 6 MB de texturas; quedan 69 MB libres | 40/40; tirones sueltos de 30–140 ms | 444/222 | ✅ cuatro modos y Wi-Fi en consola |
 
 ## Fallos resueltos
 | Síntoma | Causa | Arreglo |
@@ -58,11 +60,12 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 | **Las espadas no mataban a nadie**, ni había ninjas en Survival ni selector de mapa | Un `with` sin destinatarios dentro de otro `with` cerraba también el de fuera (intérprete, `vaot` y `vsaot`) | Se corrige al cargar el código (`vsd.cpp`), una vez para los tres |
 | Cuelgue al empezar una partida de 4 desde el menú en `for_canyon` | El HUD recibía el número de una instancia de la sala; faltaba un punto de salida y el juego lo buscaba sin fin | Lo creado al vuelo se numera por encima de todas las salas |
 | Pausa al entrar en un mapa | Índice de tiles rehecho por cada pieza; espera a la tarjeta al guardar | Se añade solo la pieza nueva; escribe otro hilo |
+| Casi 5 s parado al entrar en `showdownfuji` (1600 bloques de nieve) | La rejilla de choques se rehacía entera por cada bloque, y `collision_point` no la usaba | Se actualiza solo lo que cambia, se descarta por caja y `collision_point` la usa siempre · ✅ 0,53 s; partidas idénticas |
 | La Vita se cerraba al arrancar, siempre en el mapa 35 | Una superficie por miniatura de mapa: la GPU solo admite 48 destinos de dibujo | La miniatura se queda solo con la textura; tope de 46 con aviso |
 | Tirones de 25–260 ms en combate | Se abría cada sonido al sonar por primera vez para ver si era Ogg | Lista hecha al convertir (`snd/ogg_dentro.txt`) |
 | Conversión parada en 0 % dos minutos | El progreso no contaba los sonidos | Barra con «Sonidos del juego N/252» |
-| Al acercarse la cámara al final de una ronda, un recuadro tapaba parte de la imagen y el resto se quedaba congelado | La superficie del juego no tomaba el tamaño pedido (480×272) y el puerto no se estiraba hasta llenarla, como en GMS 1 | `surface_resize` guarda el tamaño aunque aún no exista; los puertos se escalan (`fn_draw.cpp`) · 🖥️ PC |
-| Con 2 a 4 mandos ya conectados al abrir, solo podía unirse el jugador 1 | Las opciones guardadas con un solo mando dejan a los demás con el teclado | En el título, si a un mando no le toca jugador, se lanza la autoconfiguración del juego (`mandosConfigura`) · 🖥️ PC |
+| Al acercarse la cámara al final de una ronda, un recuadro tapaba parte de la imagen y el resto se quedaba congelado | La superficie del juego no tomaba el tamaño pedido (480×272) y el puerto no se estiraba hasta llenarla, como en GMS 1 | `surface_resize` guarda el tamaño aunque aún no exista; los puertos se escalan (`fn_draw.cpp`) · ✅ |
+| Con 2 a 4 mandos ya conectados al abrir, solo podía unirse el jugador 1 | Las opciones guardadas con un solo mando dejan a los demás con el teclado | En el título, si a un mando no le toca jugador, se lanza la autoconfiguración del juego (`mandosConfigura`) · ✅ |
 | Tras la prueba ad hoc, consola sin Wi-Fi | El port no apagaba el ad hoc y, si no había nadie, esperaba un botón | `redApaga` (⬜ sin confirmar) |
 | Vita3K colgado en el primer dibujo | El logo de arranque de vitaGL no termina en el emulador | vitaGL compilada sin logo (`tools/vitagl.sh`) |
 

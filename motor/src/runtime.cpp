@@ -13,6 +13,7 @@ namespace vs {
 void langInit(Game& g); void langApply(Game& g, int lang);
 extern int gSlowFnWatch; void watchDump(Game& g); extern bool gProfPhaseOnly;   // vm.cpp / mas abajo
 uint64_t gSalaSerie = 0;   // sube en cada entrada o reinicio de sala (fn_12b6.cpp: duerme)
+void geomTouchInst(Instance* i);
 void geomTouchObj(int obj);   // mas abajo: la geometria de las instancias de obj cambio
 bool (*gChoqueVeto)(Game&, int, int) = nullptr;   // modo dios: choques que no deben ocurrir
 void stepGridsReset();        // mas abajo: olvida las rejillas de colision (cambio de sala)
@@ -600,7 +601,7 @@ uint64_t gGeomEpoch = 1;
 bool gProfPhaseOnly = false;
 bool gProfLight = false;   // save/proffases en la Vita: solo el tiempo de cada fase (sin cronometrar cada llamada)
 Instance* Game::createInstance(double x, double y, int obj, bool runCreate, int forceId) {
-    gGeomEpoch++; geomTouchObj(obj);
+    gGeomEpoch++;
     if (obj < 0 || obj >= (int)d.objects.size()) { warnOnce("instance_create con objeto invalido"); return nullptr; }
     auto p = std::make_unique<Instance>();
     Instance* i = p.get();
@@ -613,7 +614,7 @@ Instance* Game::createInstance(double x, double y, int obj, bool runCreate, int 
     prefetchObject(*this, obj);
     i->createSerial = ++serial;
     byId[i->id] = i;
-    insts.push_back(std::move(p));
+    insts.push_back(std::move(p)); geomTouchInst(i);
     if (!byObjDirty) byObjNew.push_back(i);
     if (yycOn()) yycAttach(*this, i);
     if (runCreate) fireEvent(i, EV_CREATE, 0);
@@ -1188,7 +1189,7 @@ bool Game::setBuiltin(int bv, Instance* i, int idx, const Value& v) {
     if (bv >= BV_VIEW_VISIBLE && bv <= BV_VIEW_OBJECT) return viewVar(*this, bv, idx, nullptr, &v);
     if (!i) return true;
     switch (bv) {
-        case BV_X: { const float q = (float)v.num(); if (!std::memcmp(&q, &i->x, 4)) return true; i->x = q; gGeomEpoch++; geomTouchObj(i->obj); return true; } case BV_Y: { const float q = (float)v.num(); if (q == i->y) return true; i->y = q; gGeomEpoch++; geomTouchObj(i->obj); return true; }
+        case BV_X: { const float q = (float)v.num(); if (!std::memcmp(&q, &i->x, 4)) return true; i->x = q; gGeomEpoch++; geomTouchInst(i); return true; } case BV_Y: { const float q = (float)v.num(); if (q == i->y) return true; i->y = q; gGeomEpoch++; geomTouchInst(i); return true; }
         case BV_XPREV: i->xprev = v.num(); return true; case BV_YPREV: i->yprev = v.num(); return true;
         case BV_XSTART: i->xstart = v.num(); return true; case BV_YSTART: i->ystart = v.num(); return true;
         case BV_HSPEED: i->setHspeed((float)v.num()); return true;   // SV_HSpeed -> CInstance::SetHspeed (GMS 1.4)
@@ -1197,11 +1198,11 @@ bool Game::setBuiltin(int bv, Instance* i, int idx, const Value& v) {
         case BV_DIRECTION: i->setDirection((float)v.num()); return true;
         case BV_IMAGE_SINGLE: if (v.num() < 0) i->image_speed = 1; else { i->image_index = v.num(); i->image_speed = 0; } return true;
         case BV_IMAGE_INDEX: i->image_index = v.num(); return true; case BV_IMAGE_SPEED: i->image_speed = v.num(); return true;
-        case BV_XSCALE: { const float q = (float)v.num(); if (!std::memcmp(&q, &i->xscale, 4)) return true; i->xscale = q; gGeomEpoch++; geomTouchObj(i->obj); return true; } case BV_YSCALE: { const float q = (float)v.num(); if (q == i->yscale) return true; i->yscale = q; gGeomEpoch++; geomTouchObj(i->obj); return true; }
-        case BV_ANGLE: { const float q = (float)v.num(); if (!std::memcmp(&q, &i->angle, 4)) return true; i->angle = q; gGeomEpoch++; geomTouchObj(i->obj); return true; } case BV_ALPHA: i->alpha = v.num(); return true;
+        case BV_XSCALE: { const float q = (float)v.num(); if (!std::memcmp(&q, &i->xscale, 4)) return true; i->xscale = q; gGeomEpoch++; geomTouchInst(i); return true; } case BV_YSCALE: { const float q = (float)v.num(); if (q == i->yscale) return true; i->yscale = q; gGeomEpoch++; geomTouchInst(i); return true; }
+        case BV_ANGLE: { const float q = (float)v.num(); if (!std::memcmp(&q, &i->angle, 4)) return true; i->angle = q; gGeomEpoch++; geomTouchInst(i); return true; } case BV_ALPHA: i->alpha = v.num(); return true;
         case BV_BLEND: i->blend = (uint32_t)v.num(); return true;
-        case BV_SPRITE_INDEX: { int ns = v.ival(); if (ns != i->sprite) { prefetchSprite(*this, ns); prefetchSpriteFamily(*this, ns); } else return true; i->sprite = ns; gGeomEpoch++; geomTouchObj(i->obj); return true; }
-        case BV_MASK_INDEX: i->mask = v.ival(); gGeomEpoch++; geomTouchObj(i->obj); return true;
+        case BV_SPRITE_INDEX: { int ns = v.ival(); if (ns != i->sprite) { prefetchSprite(*this, ns); prefetchSpriteFamily(*this, ns); } else return true; i->sprite = ns; gGeomEpoch++; geomTouchInst(i); return true; }
+        case BV_MASK_INDEX: i->mask = v.ival(); gGeomEpoch++; geomTouchInst(i); return true;
         case BV_DEPTH: i->depth = v.num(); return true;
         case BV_GRAVITY: i->gravity = (float)v.num(); return true; case BV_GRAVITY_DIR: i->gravityDir = (float)v.num(); return true; case BV_FRICTION: i->friction = (float)v.num(); return true;
         case BV_VISIBLE: i->visible = v.truthy(); return true;
@@ -1441,11 +1442,18 @@ void Game::inputBeginFrame() {
 // gObjGeom[obj] cambia cuando una instancia de obj se mueve, cambia de caja, se crea o se purga. La rejilla de un
 // objetivo solo se reconstruye si cambia la lista de sus instancias o la epoca de alguno de sus objetos (los bloques
 // casi nunca se mueven: se construye una vez por sala).
-static std::vector<uint64_t> gObjGeom; static uint64_t gObjGeomCtr = 0;
+static std::vector<uint64_t> gObjGeom, gObjGeneral; static uint64_t gObjGeomCtr = 0;   // gObjGeneral: ultimo cambio sin saber de que instancia
+static struct { uint64_t ctr; Instance* p; } gToques[256]; static uint64_t gToquesN = 0;   // ultimos cambios de una sola instancia
 void geomTouchObj(int obj) {
     if (obj < 0) return;
     if ((size_t)obj >= gObjGeom.size()) gObjGeom.resize(obj + 1, 0);
-    gObjGeom[obj] = ++gObjGeomCtr;
+    if (gObjGeneral.size() < gObjGeom.size()) gObjGeneral.resize(gObjGeom.size(), 0);
+    gObjGeom[obj] = gObjGeneral[obj] = ++gObjGeomCtr;
+}
+void geomTouchInst(Instance* i) {
+    if (i->obj < 0) return;
+    if ((size_t)i->obj >= gObjGeom.size()) gObjGeom.resize(i->obj + 1, 0);
+    gObjGeom[i->obj] = ++gObjGeomCtr; gToques[gToquesN++ & 255] = {gObjGeomCtr, i};
 }
 static uint64_t objGeom(int obj) { return obj >= 0 && (size_t)obj < gObjGeom.size() ? gObjGeom[obj] : 0; }
 struct StepGrid {
@@ -1453,7 +1461,52 @@ struct StepGrid {
     std::vector<std::pair<int, uint64_t>> objs;   // objetos presentes en la lista y su epoca al construir
     double ox = 0, oy = 0; int gw = 0, gh = 0; double cel = 64;   // lado de la celda: unas dos veces el tamano medio de los objetos
     std::vector<std::vector<int>> cells; std::vector<int> always;
+    struct Clave { const Instance* p; double x, y, xs, ys, a; int m; };   // lo que decide la caja de cada instancia al apuntarla
+    std::vector<Clave> clave; std::vector<float> caja; uint64_t ctr = 0; long listas = -1; size_t sueltas = 0, viejas = 0;             // fuera de las celdas / apuntes que ya no valen (no molestan: solo son candidatos)
 };
+static void cajaDe(StepGrid& G, size_t k, double l, double t, double r, double b) { float* c = &G.caja[k * 4]; c[0] = (float)l; c[1] = (float)t; c[2] = (float)r; c[3] = (float)b; }
+static StepGrid::Clave claveDe(Game& g, const Instance* i) { return {i, (double)i->x, (double)i->y, (double)i->xscale, (double)i->yscale, (double)i->angle, g.maskOf(i)}; }
+// Rejilla de antes a la que solo le cambian unas pocas instancias (o le llegan nuevas al final): se apuntan esas y ya esta. Crear los
+// 1.600 bloques de nieve de showdownfuji la rehacia entera por cada bloque: 4,9 s de pausa en la Vita. Los candidatos pueden sobrar,
+// nunca faltar, y el choque de verdad se comprueba despues: mismo resultado. false = hay que rehacerla.
+static bool stepGridPonAlDia(Game& g, StepGrid& G, int target, const std::vector<Instance*>& list) {
+    static const bool sin = std::getenv("VS_SINREJINC") != nullptr;   // comparar
+    if (sin || G.target != target || G.gw <= 0 || list.size() < G.n || G.clave.size() != G.n || list.empty() || list[0] != G.first) return false;
+    // Lo normal: se sabe que instancias han cambiado desde la ultima vez y solo se miran esas. Si no, se repasan todas.
+    static std::vector<size_t> mira; mira.clear(); bool sabe = G.listas == gByObjRebuilds;
+    for (auto& oe : G.objs) if ((size_t)oe.first < gObjGeneral.size() && gObjGeneral[oe.first] > G.ctr) sabe = false;
+    for (uint64_t q = 0; sabe && q < gToquesN; q++) {
+        if (q == 256) { sabe = false; break; }
+        const auto& tq = gToques[(gToquesN - 1 - q) & 255]; if (tq.ctr <= G.ctr) break;
+        if (!g.isA[tq.p->obj][target]) continue;
+        for (size_t k = list.size(); k-- > 0;) if (list[k] == tq.p) { if (k < G.n) mira.push_back(k); break; }
+    }
+    if (!sabe) { mira.clear(); for (size_t k = 0; k < G.n; k++) { if (list[k] != G.clave[k].p) return false; mira.push_back(k); } }
+    const size_t n0 = G.n; for (size_t k = n0; k < list.size(); k++) mira.push_back(k);
+    G.caja.resize(list.size() * 4);
+    for (size_t k : mira) {
+        Instance* in = list[k]; const StepGrid::Clave c = claveDe(g, in);
+        if (k < G.n) {
+            const StepGrid::Clave& v = G.clave[k];
+            if (v.x == c.x && v.y == c.y && v.xs == c.xs && v.ys == c.ys && v.a == c.a && v.m == c.m) continue;
+            G.clave[k] = c; G.viejas++;
+        } else G.clave.push_back(c);
+        double l = 0, t = 0, r = -1, b = -1; const bool con = in->alive && c.m >= 0 && c.m < (int)g.sprites.size();
+        if (con) { g.bbox(in, l, t, r, b); l -= 2; t -= 2; r += 2; b += 2; }
+        if (!con || !(r >= l && b >= t) || r - l > 8 * G.cel || b - t > 8 * G.cel || !(l >= G.ox && t >= G.oy && r < G.ox + G.gw * G.cel && b < G.oy + G.gh * G.cel)) { G.always.push_back((int)k); G.sueltas++; cajaDe(G, k, -1e30, -1e30, 1e30, 1e30); }
+        else {
+            cajaDe(G, k, l, t, r, b);
+            const int x0 = (int)((l - G.ox) / G.cel), x1 = std::min(G.gw - 1, (int)((r - G.ox) / G.cel)), y0 = (int)((t - G.oy) / G.cel), y1 = std::min(G.gh - 1, (int)((b - G.oy) / G.cel));
+            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) G.cells[(size_t)y * G.gw + x].push_back((int)k);
+        }
+        if (G.sueltas > 16 + list.size() / 16 || G.viejas > list.size()) { G.target = -1; return false; }   // ya no compensa: rehacer
+    }
+    G.n = list.size(); int ult = -1;
+    G.ctr = gObjGeomCtr; G.listas = gByObjRebuilds;
+    for (size_t k = sabe ? n0 : 0; k < list.size(); k++) { Instance* in = list[k]; if (in->obj == ult) continue; ult = in->obj; bool seen = false; for (auto& oe : G.objs) if (oe.first == ult) { seen = true; break; } if (!seen) G.objs.push_back({ult, 0}); }
+    for (auto& oe : G.objs) oe.second = objGeom(oe.first);
+    return true;
+}
 static StepGrid gStepGrids[8]; static uint64_t gStepTick = 0; static std::vector<int> gStepCand;
 void stepGridsReset() { for (auto& sg : gStepGrids) { sg.target = -1; sg.n = 0; sg.first = nullptr; } }
 static bool stepGridValid(Game& g, const StepGrid& G, int target) {
@@ -1466,8 +1519,10 @@ static StepGrid* stepGridFor(Game& g, int target, const std::vector<Instance*>& 
     StepGrid* best = &gStepGrids[0];
     for (auto& sg : gStepGrids) { if (sg.target == target) { best = &sg; break; } if (sg.useTick < best->useTick) best = &sg; }
     StepGrid& G = *best; G.useTick = ++gStepTick;
-    if (stepGridValid(g, G, target)) return &G;
-    G.target = target; G.n = list.size(); G.first = list.empty() ? nullptr : list[0];
+    if (stepGridValid(g, G, target) || stepGridPonAlDia(g, G, target, list)) return &G;
+    G.clave.clear(); for (Instance* in : list) G.clave.push_back(claveDe(g, in));
+    G.caja.assign(list.size() * 4, 0.f); for (size_t k = 0; k < list.size(); k++) cajaDe(G, k, -1e30, -1e30, 1e30, 1e30);
+    G.ctr = gObjGeomCtr; G.listas = gByObjRebuilds; G.sueltas = G.viejas = 0; G.target = target; G.n = list.size(); G.first = list.empty() ? nullptr : list[0];
     G.objs.clear(); G.always.clear();
     for (Instance* in : list) {
         bool seen = false; for (auto& oe : G.objs) if (oe.first == in->obj) { seen = true; break; }
@@ -1483,7 +1538,7 @@ static StepGrid* stepGridFor(Game& g, int target, const std::vector<Instance*>& 
         double l, t, r, b; g.bbox(in, l, t, r, b);
         l -= 2; t -= 2; r += 2; b += 2;
         if (!(r >= l && b >= t) || r - l > 8 * G.cel || b - t > 8 * G.cel) { G.always.push_back((int)k); continue; }
-        bb[k * 4] = l; bb[k * 4 + 1] = t; bb[k * 4 + 2] = r; bb[k * 4 + 3] = b; ok[k] = 1;
+        bb[k * 4] = l; bb[k * 4 + 1] = t; bb[k * 4 + 2] = r; bb[k * 4 + 3] = b; ok[k] = 1; cajaDe(G, k, l, t, r, b);
         minx = std::min(minx, l); miny = std::min(miny, t); maxx = std::max(maxx, r); maxy = std::max(maxy, b);
     }
     if (minx > maxx) { G.gw = G.gh = 0; G.cells.clear(); return &G; }
@@ -1500,8 +1555,8 @@ static StepGrid* stepGridFor(Game& g, int target, const std::vector<Instance*>& 
     return &G;
 }
 // indices (ordenados, >= from) cuya caja puede tocar [l,r]x[t,b]; una consulta enorme o rara devuelve todos
-static void stepGridQuery(const StepGrid& G, double l, double t, double r, double b, size_t from, std::vector<int>& out) {
-    out.clear();
+static void stepGridQuery(const StepGrid& G, double l, double t, double r, double b, size_t from, std::vector<int>& out, bool filtra = false) {
+    out.clear();   // filtra: fuera ya los que por su caja (con 2 px de margen) no pueden tocar; solo si se prueban en el acto
     for (int k : G.always) if ((size_t)k >= from) out.push_back(k);
     bool all = false;
     if (G.gw > 0) {
@@ -1516,7 +1571,7 @@ static void stepGridQuery(const StepGrid& G, double l, double t, double r, doubl
             if (x1 >= x0 && y1 >= y0) {
                 if ((long long)(x1 - x0 + 1) * (y1 - y0 + 1) > 64) all = true;
                 else for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++)
-                    for (int k : G.cells[(size_t)y * G.gw + x]) if ((size_t)k >= from) out.push_back(k);
+                    for (int k : G.cells[(size_t)y * G.gw + x]) { if ((size_t)k < from) continue; if (filtra) { const float* c = &G.caja[(size_t)k * 4]; if (c[2] < l || c[0] > r || c[3] < t || c[1] > b) continue; } out.push_back(k); }
             }
         }
     }
@@ -1534,7 +1589,7 @@ const void* placeGridGet(Game& g, int target) {
     return stepGridFor(g, target, list);
 }
 void placeGridQuery(const void* G, double l, double t, double r, double b, std::vector<int>& out) {
-    stepGridQuery(*(const StepGrid*)G, l, t, r, b, 0, out);
+    stepGridQuery(*(const StepGrid*)G, l, t, r, b, 0, out, true);
 }
 
 void duerme(Game& g); bool i_lejos(Game& g, const Instance* i); extern int gObjHuella; void choquesHuellas(Game& g, uint64_t serie);   // fn_12b6.cpp
