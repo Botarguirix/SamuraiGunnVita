@@ -221,6 +221,18 @@ int main(int argc, char** argv) {
     }
     vs::gFuentesDirs = {saveDir + "/../fuentes", "motor/vita/fuentes"};   // .ttf propias o las 15 libres del repo (menu MODS > Fuente)
     vs::gLangDirs = {saveDir + "/../lang", "lang"};   // traduccion: junto a las partidas o en la carpeta lang del repo
+    if (std::getenv("VS_VIGIA"))   // cuelgues: si el frame no avanza en 3 s, dice que script y que funcion integrada estan en marcha, 6 veces, y sale con 86
+        std::thread([](vs::Game* g) {
+            int an = -1, q = 0, n = 0;
+            for (;;) {
+                SDL_Delay(500);
+                if (g->frame != an) { an = g->frame; q = 0; continue; }
+                if (++q < 6) continue;
+                const int c = g->curCode, f = vs::gSampFn;
+                std::printf("[vigia] frame %d parado en %s, funcion %s\n", an, c >= 0 ? g->d.codes[c].name.c_str() : "-", f >= 0 && f < (int)g->d.functions.size() ? g->d.functions[f].c_str() : "-"); std::fflush(stdout);
+                if (++n == 6) std::_Exit(86);
+            }
+        }, &game).detach();
     if (!red::activa()) game.in.gpConnected = SDL_NumJoysticks() > 0 || std::getenv("VS_FAKEPAD");   // el juego mira si hay mando solo al arrancar
     if (const char* e = std::getenv("VS_PADS")) for (int p = 1; p < std::atoi(e) && p < 4; p++) game.in.extra[p - 1].con = true;   // antes de iniciar: AutoConfig cuenta los mandos ahi
     if (!game.init(dataDir, gameDir, saveDir, err)) { std::printf("error: %s\n", err.c_str()); return 1; }
@@ -268,6 +280,11 @@ int main(int argc, char** argv) {
 
         static const int padsN = std::getenv("VS_PADS") ? std::atoi(std::getenv("VS_PADS")) : 0, padsDesde = std::getenv("VS_PADDESDE") ? std::atoi(std::getenv("VS_PADDESDE")) : 0;
         if (padsN) vs::mandosAzar(game, padsN, padsDesde);   // pruebas: N mandos simulados
+        {   // VS_BOTON="FRAME:boton,...": pulsa 6 frames un boton del mando 1 (0 X, 12-15 cruceta), para recorrer menus con guion
+            static std::vector<std::pair<int, int>> bt; static bool leido = false;
+            if (!leido) { leido = true; if (const char* e = std::getenv("VS_BOTON")) { int f, k, n; while (std::sscanf(e, "%d:%d%n", &f, &k, &n) == 2) { bt.push_back({f, k}); e += n; if (*e == ',') e++; else break; } } }
+            for (auto& [f, k] : bt) if (game.frame >= f && game.frame <= f + 6 && k >= 0 && k < 16) game.in.gpBtn[k] = game.frame < f + 6;
+        }
         Uint64 now = SDL_GetPerformanceCounter();
         acc += (double)(now - last) / freq; last = now;
         double dt = 1.0 / std::max(1, game.roomSpeed);
@@ -331,6 +348,19 @@ int main(int argc, char** argv) {
                 for (auto& [it, bt] : seq) if (it == cheatIter) cb |= bt;
                 cheatIter++;
 
+            }
+            {   // VS_VUELCA="DESDE:CADA:HASTA": estado completo (globales e instancias) en <partidas>/estado_FRAME.txt
+                static int v[3] = {-1, 1, -1}; static bool leido = false; if (!leido) { leido = true; if (const char* e = std::getenv("VS_VUELCA")) std::sscanf(e, "%d:%d:%d", v, v + 1, v + 2); }
+                if (v[0] >= 0 && game.frame >= v[0] && game.frame <= v[2] && (game.frame - v[0]) % std::max(1, v[1]) == 0) game.vuelcaEstado(saveDir + "/estado_" + std::to_string(game.frame) + ".txt");
+            }
+            {   // VS_GLOBAL="FRAME:nombre=valor,...": cambia una variable global en ese frame (acortar partidas); VS_MIRA="a,b": escribe esas globales al cambiar
+                static std::vector<std::pair<int, std::pair<int, double>>> gl; static std::vector<int> mira; static std::vector<std::string> antes; static bool leido = false;
+                auto var = [&](const std::string& q) { for (size_t k = 0; k < game.d.varNames.size(); k++) if (game.d.varNames[k] == q) return (int)k; return -1; };
+                if (!leido) { leido = true; std::string w;
+                    if (const char* e = std::getenv("VS_GLOBAL")) { std::stringstream f(e); while (std::getline(f, w, ',')) { size_t p = w.find(':'), q = w.find('='); if (p != std::string::npos && q != std::string::npos) gl.push_back({std::atoi(w.c_str()), {var(w.substr(p + 1, q - p - 1)), std::atof(w.c_str() + q + 1)}}); } }
+                    if (const char* e = std::getenv("VS_MIRA")) { std::stringstream f(e); while (std::getline(f, w, ',')) if (int v = var(w); v >= 0) { mira.push_back(v); antes.push_back("?"); } } }
+                for (auto& [fr, q] : gl) if (fr == game.frame && q.first >= 0) { game.globals[q.first] = vs::Value(q.second); std::printf("[prueba] frame %d: %s = %g\n", fr, game.d.varNames[q.first].c_str(), q.second); }
+                for (size_t k = 0; k < mira.size(); k++) { std::string t; const vs::Value& gv = game.globals[mira[k]]; if (gv.t != vs::VT::Arr) t = gv.toString(); else for (int i = 0; i < 4; i++) t += gv.get(0, i).toString() + " "; if (t != antes[k]) { antes[k] = t; std::printf("[mira] %d %s: %s\n", game.frame, game.d.varNames[mira[k]].c_str(), t.c_str()); } }
             }
             {   // VS_TESTRESTART=FRAME: llama a game_restart() en ese frame (prueba de "Salir" -> menu principal)
                 static int rf = std::getenv("VS_TESTRESTART") ? std::atoi(std::getenv("VS_TESTRESTART")) : -1;

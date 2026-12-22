@@ -6,7 +6,7 @@ El VPK **no trae nada del juego**: es un motor compatible con GameMaker Studio 1
 [12B6Vita](https://github.com/Botarguirix/12B6Vita)) que lee los archivos originales de **tu copia de Steam**. Hecho con ayuda de IA.
 No tiene relación con los autores del juego.
 
-> **Estado (22-12-2026): visto en dos Vitas reales: instalación, menús, combate de 4 a 40 pasos por segundo y partida por Wi-Fi. El ad hoc no está confirmado, nadie ha escuchado el sonido y no se ha terminado una partida entera.**
+> **Estado (22-12-2026): visto en dos Vitas reales: instalación, menús, combate de 4 a 40 pasos por segundo y partida por Wi-Fi. El ad hoc no está confirmado, nadie ha escuchado el sonido y las partidas enteras solo se han terminado en el PC. En la 0.1.0 las espadas no matan: corregido en la 0.1.1.**
 > La partida en red (ad hoc y Wi-Fi) está programada y probada en PC y emulador: [docs/ADHOC.md](docs/ADHOC.md). Detalle: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Instalación

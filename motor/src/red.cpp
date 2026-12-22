@@ -241,11 +241,13 @@ static void recibePasos() {
     }
 }
 
+void cierra();
 bool intercambia(vs::Game& g) {
     if (!gActiva) return true;
     gLocal = leeLocal(g); gHayLocal = true;
     static const int vuelco = std::getenv("VS_VUELCO") ? std::atoi(std::getenv("VS_VUELCO")) : -1; if (gPaso == vuelco) g.vuelcaEstado(g.saveDir + "/estado.txt");   // pruebas: comparar dos consolas
-    if (gPaso % 40 == 0) { int k = gPaso / 40 % 8; gHu[k] = g.stateHash(); gHuPaso[k] = gPaso; }
+    if (gPaso % 40 == 0) { int k = gPaso / 40 % 8; gHu[k] = g.stateHash(); gHuPaso[k] = gPaso;
+        static const int rompe = std::getenv("VS_REDROMPE") ? std::atoi(std::getenv("VS_REDROMPE")) : -1; if (rompe >= 0 && gPaso >= rompe) gHu[k] ^= 1; }   // pruebas: finge una desincronizacion
     if (gHasta[gYo] == gPaso + kRetardo) gB[gYo][gHasta[gYo]++ % kHist] = gLocal;
     recibePasos(); mandaPasos();
     const double t0 = ahora(); double rep = t0;
@@ -255,9 +257,13 @@ bool intercambia(vs::Game& g) {
             falta = true;
             if (t - gOido[p] > kPerdidoMs) { gMotivo = "Se ha perdido la conexion con el jugador " + std::to_string(p + 1) + "."; vs::logf("[red] %s (paso %d)\n", gMotivo.c_str(), gPaso); gActiva = false; cierraSocket(); return false; }
         }
-        if (!falta) break;
+        if (!falta || gDistinto) break;
         duerme(500); recibePasos();
         if (ahora() - rep > 15) { rep = ahora(); mandaPasos(); }
+    }
+    if (gDistinto) {   // cada consola va ya por su lado: seguir seria jugar dos partidas distintas. cierra() manda la huella a los demas durante 0,5 s
+        gMotivo = "Las consolas han dejado de ir iguales y la partida en red se ha parado. Vuelve a abrir el juego en todas para empezar otra.";
+        cierra(); return false;
     }
     const double e = ahora() - t0; if (gPaso > 80) { gEspera += e; gEsperaMax = std::max(gEsperaMax, e); gEsperas += e > 5; gMuestras++; }
     if (gPaso % 1200 == 1199 && gMuestras) { vs::logf("[red] paso %d: espera media %.2f ms, peor %.1f ms, pasos con mas de 5 ms: %d de %d%s\n", gPaso, gEspera / gMuestras, gEsperaMax, gEsperas, gMuestras, gDistinto ? " | DESINCRONIZADO" : " | huellas iguales"); gEspera = gEsperaMax = 0; gEsperas = gMuestras = 0; }

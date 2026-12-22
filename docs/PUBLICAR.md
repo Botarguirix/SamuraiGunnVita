@@ -1,8 +1,14 @@
-# Samurai Gunn para PS Vita · 0.1.0-alpha
+# Samurai Gunn para PS Vita · 0.1.1-alpha
 
 Port **no oficial** de *Samurai Gunn* (Steam, App ID 239090, build 870919). El VPK **no trae nada del juego**: necesita los archivos de **tu copia de Steam**. Hecho con ayuda de IA. Sin relación con los autores del juego.
 
-> **Versión de prueba.** Lo marcado con ✅ se vio en dos Vitas reales (PCH-1101, 3.65) con la build anterior. Este VPK añade el apagado del ad hoc al salir y **solo se ha probado en el emulador Vita3K**.
+> **Versión de prueba.** Lo marcado con ✅ se vio en dos Vitas reales (PCH-1101, 3.65) con una build anterior. **Este VPK solo se ha probado en el PC y en el emulador Vita3K**.
+
+## Novedades
+- **Las espadas ya matan.** En la 0.1.0 los golpes no hacían nada y las partidas no terminaban. Afectaba también a los ninjas de Survival y al selector de mapas.
+- Arreglado un cuelgue al empezar una partida de 4 desde el menú.
+- Menos espera al entrar en un mapa (sin medir aún en la consola).
+- En red, si las consolas dejan de ir iguales, la partida se para y lo dice.
 
 ## Estado
 | Cosa | Estado |
@@ -11,12 +17,12 @@ Port **no oficial** de *Samurai Gunn* (Steam, App ID 239090, build 870919). El V
 | Menús y combate de 4 (luchadores simulados) a 40 fps, el tope del original | ✅ |
 | Partida entre dos consolas por Wi-Fi | ✅ |
 | **Partida por ad hoc** | ⬜ sin confirmar |
-| Sonido (nadie lo ha escuchado), partida entera, guardado, Survival y demás modos, mandos 2–4 | ⬜ sin probar |
+| Los cuatro modos de principio a fin y el guardado | 🖥️ solo en PC |
+| Sonido (nadie lo ha escuchado), mandos 2–4 | ⬜ sin probar |
 
 ## ⚠️ Problemas conocidos
 - **Ad hoc:** en la prueba, las consolas no recuperaron solas el Wi-Fi. Esta versión intenta arreglarlo, sin confirmar. Si te pasa: cierra el juego y activa el Wi-Fi en Ajustes, o reinicia la consola.
-- Pausa de 0,3 a 0,7 s al entrar en un mapa.
-- En red, si las consolas se desincronizan, solo queda anotado en el registro; no avisa en pantalla.
+- Pausa al entrar en un mapa (0,3 a 0,7 s medidos en la 0.1.0).
 
 ## Instalación
 1. Vita con HENkaku/Ensō y `libshacccg.suprx` instalado.
@@ -26,4 +32,4 @@ Port **no oficial** de *Samurai Gunn* (Steam, App ID 239090, build 870919). El V
 
 **Jugar en red:** al abrir la aplicación, mantén **R** (Wi-Fi) o **L** (ad hoc) en todas las consolas. Todas con la misma versión.
 
-SHA-256 de `samuraigunn.vpk`: `e7673678a5de373341a68de607c94bcf078fca14a9c20078c04824bbed695c35`
+SHA-256 de `samuraigunn.vpk`: `00aba8d3dd231837ec768165d3860e0a65acd062fc05d32a8a40bd35603903a7`

@@ -1281,6 +1281,9 @@ void Game::gotoRoom(int r, bool first) {
     tB = tC = tD = profNow();
     logf("[room] %s -> %s (frame %d)\n", room >= 0 ? d.rooms[room].name.c_str() : "-", d.rooms[r].name.c_str(), frame);
     const Room& rm = d.rooms[r];
+    // Como GameMaker: lo creado al vuelo se numera por encima de todo lo que traen las salas. Si no, algo persistente (el HUD) ocupaba el
+    // numero de una instancia de sala y esta no se creaba: faltaba un punto de salida y la partida de 4 se colgaba buscandolo (22-12-2026).
+    if (first) for (auto& q : d.rooms) for (auto& ri : q.insts) nextId = std::max(nextId, (int)ri.id);
     if (gGms2 && first) gms2Glob(*this);
     room = r; roomW = rm.w; roomH = rm.h; roomSpeed = rm.speed > 0 ? rm.speed : 60;
     auto ov = roomPersistOverride.find(r);

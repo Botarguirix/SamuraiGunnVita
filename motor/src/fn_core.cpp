@@ -308,7 +308,24 @@ Tile* tileFind(Game& g, int id) { return tileById(g, id); }   // fn_samurai.cpp
 VS_FN(tile_add) {
     Tile t; t.id = g.nextTileId++; t.bg = a[0].ival(); t.sx = a[1].ival(); t.sy = a[2].ival(); t.w = a[3].ival(); t.h = a[4].ival();
     t.x = a[5].ival(); t.y = a[6].ival(); t.depth = a[7].ival();
-    g.tiles.push_back(t); gTileEpoch++; gTileCapas++; return Value((double)t.id);
+    // Los bordes del terreno se colocan de uno en uno, buscando entre medias (auto_tile de Samurai Gunn): rehacer el indice en cada
+    // pieza costaba 0,12 ms por busqueda en la Vita (160-180 ms al entrar en una sala). Si el indice valia, se le anade la nueva.
+    const bool val = gTI.epoch == gTileEpoch && gTI.data == g.tiles.data() && gTI.n == g.tiles.size();
+    g.tiles.push_back(t); gTileEpoch++; gTileCapas++;
+    if (val) {
+        const int k = (int)g.tiles.size() - 1;
+        gTI.epoch = gTileEpoch; gTI.data = g.tiles.data(); gTI.n = g.tiles.size(); gTI.byId.emplace(t.id, k);
+        if (auto it = gTI.layers.find((int)t.depth); it != gTI.layers.end()) {
+            LayerGrid& L = it->second;   // k es el mayor: al final de cada lista se conserva el orden del vector
+            const double x1 = t.x + t.w * t.xscale, y1 = t.y + t.h * t.yscale;
+            if (L.gw > 0 && t.x >= L.ox && t.y >= L.oy && x1 <= L.ox + L.gw * kTileCell && y1 <= L.oy + L.gh * kTileCell && x1 - t.x <= 8 * kTileCell && y1 - t.y <= 8 * kTileCell && x1 >= t.x && y1 >= t.y) {
+                const int cx0 = (int)((t.x - L.ox) / kTileCell), cx1 = std::min(L.gw - 1, (int)((x1 - L.ox) / kTileCell));
+                const int cy0 = (int)((t.y - L.oy) / kTileCell), cy1 = std::min(L.gh - 1, (int)((y1 - L.oy) / kTileCell));
+                for (int cy = cy0; cy <= cy1; cy++) for (int cx = cx0; cx <= cx1; cx++) L.cells[(size_t)cy * L.gw + cx].push_back(k);
+            } else L.always.push_back(k);
+        }
+    }
+    return Value((double)t.id);
 }
 VS_FN(tile_exists) { return Value(tileById(g, a[0].ival()) ? 1.0 : 0.0); }
 #define TILE_GET(fname, expr) VS_FN(fname) { Tile* t = tileById(g, a[0].ival()); return t ? Value((double)(expr)) : Value(-1.0); }

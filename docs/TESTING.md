@@ -14,6 +14,11 @@ build/pc/vsrunner <vsdata> "<carpeta de Steam>" <partidas> [--turbo --det 1 --fr
 | Salto de sala | PC `--warp`; Vita `save/warp.txt` con `rm_title 20 for_canyon` | Llegar a una sala |
 | Partida en red | PC `tools/red_pc.sh`; Vita `save/red.txt` con `adhoc\|wifi PUERTO JUGADORES [ip:puerto…]` | Sin pulsar L o R al abrir |
 | Dos Vitas emuladas | `tools/vita3k.ps1 -Perfil 2` a la vez que el normal | Necesita `work/vita3k/storage2` y `config2.yml` |
+| Menú con guion | PC `VS_BOTON="420:0,440:13,450:0"` (frame:botón; 0 = X, 13 = abajo) | Entrar en cada modo |
+| Variables | PC `VS_GLOBAL="550:endpoints=2"`, `VS_MIRA="pkills,gameover,pwins"` | Acortar la partida y comprobar que **avanza**: que se vea combate no basta |
+| Estado completo | PC `VS_VUELCA=DESDE:CADA:HASTA` | Instancias y variables por frame |
+| Cuelgues | PC `VS_VIGIA=1` | Dice en qué script se ha quedado |
+| Avería de red | PC `VS_REDROMPE=PASO` | Finge una desincronización |
 | Cierre solo | Vita `save/fin.txt` con un frame | Imprescindible en ad hoc: sin Wi-Fi no se puede cerrar desde el PC |
 | Volcado de estado | PC `VS_VUELCO=PASO`; Vita `save/vuelco.txt` | `estado.txt`: comparar dos consolas con `diff` |
 | Imagen del juego | Vita `save/captura.txt` con `FRAME CADA` | `save/capN.bmp`; en Vita3K sale vacía |

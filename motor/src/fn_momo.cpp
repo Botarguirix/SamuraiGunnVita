@@ -66,6 +66,7 @@ static std::string findReadPath(Game& g, const std::string& name) {
     return std::string();
 }
 VS_FN(file_text_open_read) {
+    bgio::flush();   // lo que este escribiendose, primero en la tarjeta
     std::string p = findReadPath(g, a[0].toString());
     if (p.empty()) { g.warnOnce("file_text_open_read: no existe " + a[0].toString()); return Value(-1.0); }
     auto t = std::make_unique<TextFile>(); t->path = p;
@@ -81,8 +82,9 @@ static TextFile* tf(const Value& v) { int i = v.ival(); return i >= 0 && i < (in
 VS_FN(file_text_close) {
     TextFile* t = tf(a[0]); if (!t) return Value();
     // por bgio, como file_exists y file_delete: escribiendo aparte, una partida en un hueco vacio al arrancar (o borrado) "no existia"
-    // hasta reiniciar el juego y RETRY llevaba a partida nueva. flush: al volver, la partida ya esta en la tarjeta
-    if (t->write) { bgio::write(t->path, t->out); bgio::flush(); }
+    // hasta reiniciar el juego y RETRY llevaba a partida nueva. Sin esperar a la tarjeta
+    // (60-120 ms de tiron en la Vita al empezar partida): lo hace el hilo de bgio, y file_text_open_read espera si hace falta
+    if (t->write) { bgio::write(t->path, t->out); }
     gTF[a[0].ival()].reset(); return Value();
 }
 VS_FN(file_text_eof) { TextFile* t = tf(a[0]); return Value(!t || t->line >= t->lines.size() ? 1.0 : 0.0); }

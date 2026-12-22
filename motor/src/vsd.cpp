@@ -107,6 +107,9 @@ bool GameData::load(const std::string& path, std::string& err) {
         size_t bytes = c.ins.size() * sizeof(Ins);
         if (r.p + bytes > r.buf.size()) { r.bad = true; break; }
         std::memcpy(c.ins.data(), &r.buf[r.p], bytes); r.p += bytes;
+        // pushenv (186) salta a su popenv (187) cuando no hay destinatarios. Ejecutar ese popenv cerraria el with de FUERA (with de espadas con
+        // un with de balas vacio dentro: las espadas no mataban, 22-12-2026). Se salta a la siguiente; vale para interprete, vaot y vsaot.
+        for (auto& q : c.ins) if (q.op == 186 && q.a >= 0 && q.a < (int)c.ins.size() && c.ins[q.a].op == 187 && !(c.ins[q.a].flags & 1)) q.a++;
     }
 
     varNames.resize(r.u32()); for (auto& s : varNames) s = r.str();
