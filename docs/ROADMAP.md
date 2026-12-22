@@ -5,7 +5,8 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 ## Qué falta
 | Lo puede hacer la IA | Solo el usuario | Abierto |
 |---|---|---|
-| Preparar las pruebas de ad hoc en consola | Dar permiso y turno para una consola (73, 74, 75 o 76, compartidas con otros ports) | Rendimiento real del intérprete |
+| Terminar la prueba ad hoc: el sistema activa el modo, pero la partida no se ha confirmado | Mirar las dos consolas tras la prueba ad hoc | ¿Viaja el UDP normal por ad hoc en la Vita? |
+| Acortar la entrada a algunos mapas (hasta 0,7 s) | | |
 | Menú MODS propio (el heredado está apagado: tiene trucos de otros juegos) | Oír si el sonido es correcto | |
 
 ## Hitos
@@ -13,29 +14,33 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 |---|---|---|
 | H0 | Viabilidad y camino elegido | hecho |
 | H1 | PC: arranca, menú, unirse y combate | 🖥️ |
-| H2 | VPK arranca (conversión incluida) | 🖥️ Vita3K · ⬜ consola |
-| H3 | Partida completa jugable | ⬜ (combate con mandos simulados: 🖥️; no se ha terminado una partida entera) |
-| H4 | 40 pasos por segundo en zonas pesadas | ⬜ consola |
-| H5 | Ad hoc entre varias Vitas | 🖥️ PC y Vita3K · ⬜ consolas |
+| H2 | VPK arranca (conversión incluida) | ✅ dos consolas (PCH-1101) |
+| H3 | Partida completa jugable | ⬜ (combate con 4 mandos simulados: ✅; no se ha terminado una partida entera) |
+| H4 | 40 pasos por segundo en zonas pesadas | ✅ `for_canyon`, `cem_crossing` · ⬜ resto de mapas |
+| H5 | Ad hoc entre varias Vitas | Wi-Fi: ✅ dos consolas · ad hoc: ⬜ sin confirmar |
 | H6 | VPK público | ⬜ |
 
 ## Qué se ha visto
 | Cosa | Estado |
 |---|---|
+| Primer arranque: convierte los archivos de Steam en 2 min 20 s – 2 min 34 s y entra solo en el juego | ✅ |
+| Título, elegir modo, unirse 4, combate de 4 (`cem_crossing`): imagen correcta, 40 de 40, lógica 6–8 ms de 25, dibujo 2,5–3 ms | ✅ |
+| Partida por Wi-Fi entre dos consolas: se encuentran solas, 2500 pasos, huellas iguales | ✅ |
+| Entrada a un mapa: 0,3–0,7 s de parón | ✅ medido; por mejorar |
 | Las 68 salas cargan y aguantan 600–1000 frames con 4 mandos simulados, sin cierres | 🖥️ PC |
 | Título, créditos, elegir modo, unirse de 1 a 4 jugadores, elegir personaje, combate | 🖥️ PC |
 | Primer arranque: conversión en ~4 s, resultado idéntico al de PC | 🖥️ Vita3K |
 | Combate con 4 mandos simulados en `for_canyon`, 40 de 40 pasos | 🖥️ Vita3K (por registro; la imagen con mandos no se ha visto) |
 | La misma sala sin mandos simulados: imagen correcta | 🖥️ Vita3K |
 | Partida en red de 2 y 4: ver `ADHOC.md` | 🖥️ PC · 🖥️ Vita3K (2, por registro) |
-| Imagen de Vita3K tras el último cambio de shaders (sangre) | ⬜ |
+| Shader de la sangre: compila en la consola; el efecto no se ha mirado de cerca | ⬜ |
 | Sonido: hay señal en título y combate; **nadie lo ha escuchado todavía** | 🖥️ PC |
 | Guardado de opciones y estadísticas; modos Survival y demás; mandos reales 2–4 | ⬜ |
 
 ## Última build
 | Fecha | VPK (SHA-256) | RAM pico | VRAM pico | fps | Relojes | Estado |
 |---|---|---|---|---|---|---|
-| 22-12-2026 | `ab131bb1…e3e261c3` | 7,4 MB de heap (Vita3K) | 6 MB de texturas + superficies | 40/40 (Vita3K) | 444/222 pedidos | 🖥️ |
+| 22-12-2026 | `38b734ad…317cfddc` | 28,5 MB de heap | 6 MB de texturas; quedan 64 MB libres | 40/40 | 444/222 | ✅ local y Wi-Fi con la build anterior; esta solo añade el cierre del ad hoc (⬜) |
 
 ## Fallos resueltos
 | Síntoma | Causa | Arreglo |
@@ -44,6 +49,10 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 | Letras sin la fila superior | Textos centrados en medio píxel, muestreo sin filtro | Desvío de −0,01 px en los tres caminos de dibujo |
 | Agua, llamas y flechas sin animar | Faltaba la variable antigua `image_single` | Añadida, con `background_hspeed` y otras |
 | Tres canciones mudas | Son Ogg dentro de `data.win`, extraídas como `.wav` | Se mira la cabecera |
+| La Vita se cerraba al arrancar, siempre en el mapa 35 | Una superficie por miniatura de mapa: la GPU solo admite 48 destinos de dibujo | La miniatura se queda solo con la textura; tope de 46 con aviso |
+| Tirones de 25–260 ms en combate | Se abría cada sonido al sonar por primera vez para ver si era Ogg | Lista hecha al convertir (`snd/ogg_dentro.txt`) |
+| Conversión parada en 0 % dos minutos | El progreso no contaba los sonidos | Barra con «Sonidos del juego N/252» |
+| Tras la prueba ad hoc, consola sin Wi-Fi | El port no apagaba el ad hoc y, si no había nadie, esperaba un botón | `redApaga` (⬜ sin confirmar) |
 | Vita3K colgado en el primer dibujo | El logo de arranque de vitaGL no termina en el emulador | vitaGL compilada sin logo (`tools/vitagl.sh`) |
 
 ## Corrección (22-12-2026)

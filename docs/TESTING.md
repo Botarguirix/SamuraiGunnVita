@@ -14,6 +14,7 @@ build/pc/vsrunner <vsdata> "<carpeta de Steam>" <partidas> [--turbo --det 1 --fr
 | Salto de sala | PC `--warp`; Vita `save/warp.txt` con `rm_title 20 for_canyon` | Llegar a una sala |
 | Partida en red | PC `tools/red_pc.sh`; Vita `save/red.txt` con `adhoc\|wifi PUERTO JUGADORES [ip:puerto…]` | Sin pulsar L o R al abrir |
 | Dos Vitas emuladas | `tools/vita3k.ps1 -Perfil 2` a la vez que el normal | Necesita `work/vita3k/storage2` y `config2.yml` |
+| Cierre solo | Vita `save/fin.txt` con un frame | Imprescindible en ad hoc: sin Wi-Fi no se puede cerrar desde el PC |
 | Volcado de estado | PC `VS_VUELCO=PASO`; Vita `save/vuelco.txt` | `estado.txt`: comparar dos consolas con `diff` |
 | Imagen del juego | Vita `save/captura.txt` con `FRAME CADA` | `save/capN.bmp`; en Vita3K sale vacía |
 | Grabar sonido | PC `VS_GRABASON=archivo` (sin `--det`, que lo apaga) | Comprobar que hay señal |
@@ -33,4 +34,7 @@ y por eso el registro marca `[VMEM-bound]` sin que falte memoria.
 ## Ciclo en la Vita (pedir antes permiso y turno)
 1. `tools/va.sh system snapshot` → IP y `foreground`.
 2. `tools/deploy.sh` → sube con nombre único, instala, lanza.
-3. Cerrar la app y bajar `save/vsrunner.log` y `save/boot.txt` (nunca leerlos con el juego abierto).
+3. Cerrar la app y `tools/baja_log.sh NOMBRE [red]` (nunca leer los registros con el juego abierto). En red, el registro va en `save/red/`.
+4. Si se cierra sola: bajar el `ux0:data/psp2core-*.psp2dmp` y `python tools/volcado.py <volcado> build/vita/vsvita`.
+
+Con varias consolas: `VITA=76 tools/deploy.sh` (una configuración por consola en `tools/local.env`).

@@ -102,6 +102,7 @@ struct Tex {
     uint64_t retryAt = 0; // si no hubo memoria de GPU, no reintentar hasta este frame
     bool pending = false; // pedida al hilo cargador
     int filt = -1, wrap = -1; // estado GL actual de la textura (evita glTexParameteri redundantes)
+    bool deSup = false;       // nacio como superficie: se muestrea invertida aunque ya no tenga framebuffer
     bool linear = false;      // siempre con filtro lineal (atlas de la fuente del sistema)
     int div = 1;              // superficie: pixeles reales = tamano / div (capa de luces de Aquatic)
     GLuint fbo = 0;           // Momodora: superficie (render a textura); se muestrea invertida en vertical
@@ -1002,7 +1003,7 @@ void quad(int tex, const float xy0[8], const float uvPix[8], const uint32_t c[4]
     float hx[8]; const float* xy = hudXf(xy0, 4, hx);
     if (!gRecOnly) bindBatch(tex, 6);
     float iw = 1.f / w, ih = 1.f / h;
-    Tex* st = tex <= -1000 ? find(tex) : nullptr; bool flip = st && st->fbo;
+    Tex* st = tex <= -1000 ? find(tex) : nullptr; bool flip = st && st->deSup;
     // alfa a byte una sola vez (como mk: lround de a*255 con a en [0,1]; x + 0.5 en double es exacto para x >= 0)
     float a = std::max(0.f, std::min(1.f, alpha)); uint8_t ab = (uint8_t)(long)((double)(a * 255) + 0.5);
     Vtx v[4];
@@ -1111,6 +1112,7 @@ static int ladoReal(int n, int dv) { return dv > 1 ? ((n + dv - 1) / dv + 31) & 
 static std::vector<FreeSurf> gFreeSurf;   // superficies liberadas completas (textura + framebuffer)
 static std::vector<GLuint> gBareFbo;      // framebuffers sin textura
 static const size_t kFreeSurfMax = 8;
+static const int kFbosMax = 46;
 int gFbosCreated = 0;   // framebuffers creados de verdad (diagnostico)
 bool gNoSurfPool = false;   // diagnostico (save/surfstress): crear y borrar de verdad, como antes
 static void clearBound() {   // limpia a 0 el framebuffer enlazado, sin tijera ni mascara de color
@@ -1126,13 +1128,20 @@ int surfaceCreate(int w, int h) {
     if (!glGenFramebuffers || w <= 0 || h <= 0) return -1;
     gPasoGfx = 1; flush(); gPasoGfx = 2;
     const int dv = std::max(1, gSurfDiv), rw = ladoReal(w, dv), rh = ladoReal(h, dv);
-    Tex t; t.w = w; t.h = h; t.div = dv; t.linear = dv > 1; t.loaded = true; t.bytes = (size_t)rw * rh * 4; t.filt = GL_NEAREST; t.wrap = GL_CLAMP_TO_EDGE;
+    Tex t; t.deSup = true; t.w = w; t.h = h; t.div = dv; t.linear = dv > 1; t.loaded = true; t.bytes = (size_t)rw * rh * 4; t.filt = GL_NEAREST; t.wrap = GL_CLAMP_TO_EDGE;
     if (!gNoSurfPool) for (size_t k = 0; k < gFreeSurf.size(); k++) if (gFreeSurf[k].w == w && gFreeSurf[k].h == h && gFreeSurf[k].div == dv) {
         t.id = gFreeSurf[k].id; t.fbo = gFreeSurf[k].fbo; gFreeSurf.erase(gFreeSurf.begin() + k);
         glBindTexture(GL_TEXTURE_2D, t.id); texParams(t.id);
         glBindFramebuffer(GL_FRAMEBUFFER, t.fbo); clearBound(); rebindCurrent();   // como una nueva: vacia
         int handle = gNextDyn--; gDyn[handle] = t; return handle;
     }
+#ifdef __vita__
+    // La GPU admite 48 destinos de dibujo vivos (uno es la pantalla); vitaGL no mira el error del siguiente y se cae en glClear
+    if (gFbosCreated >= kFbosMax && gBareFbo.empty() && gFreeSurf.empty()) {
+        static int avisos = 0; if (avisos++ < 5) gfxLog("[gfx] [VMEM-bound] sin destinos de dibujo libres (%d en uso): superficie %dx%d no creada%c", gFbosCreated, w, h, 10);
+        gPasoGfx = 0; return -1;
+    }
+#endif
     gPasoGfx = 3; glGenTextures(1, &t.id); glBindTexture(GL_TEXTURE_2D, t.id);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, rw, rh, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
     texParams(t.id); gPasoGfx = 4;
@@ -1155,8 +1164,16 @@ int surfaceCreate(int w, int h) {
 }
 bool surfaceExists(int h) { auto it = gDyn.find(h); return it != gDyn.end() && it->second.fbo; }
 bool surfaceSize(int h, int& w, int& hh) { auto it = gDyn.find(h); if (it == gDyn.end() || !it->second.fbo) return false; w = it->second.w; hh = it->second.h; return true; }
+// La superficie pasa a ser solo una imagen (sprite_create_from_surface): conserva la textura y devuelve su framebuffer para la
+// siguiente. Samurai Gunn hace una miniatura por mapa al arrancar y, con un framebuffer cada una, la Vita se caia en la n.o 35.
+void surfaceToTexture(int h) {
+    auto it = gDyn.find(h); if (it == gDyn.end() || !it->second.fbo || gNoSurfPool) return;
+    flush();
+    gBareFbo.push_back(it->second.fbo); it->second.fbo = 0;
+}
 void surfaceFree(int h) {
-    auto it = gDyn.find(h); if (it == gDyn.end() || !it->second.fbo) return;
+    auto it = gDyn.find(h); if (it == gDyn.end()) return;
+    if (!it->second.fbo) { if (it->second.deSup) { flush(); glDeleteTextures(1, &it->second.id); gDyn.erase(it); } return; }
     flush();
     if (gNoSurfPool) { glDeleteFramebuffers(1, &it->second.fbo); glDeleteTextures(1, &it->second.id); gDyn.erase(it); return; }
     gFreeSurf.push_back({it->second.w, it->second.h, it->second.div, it->second.id, it->second.fbo});

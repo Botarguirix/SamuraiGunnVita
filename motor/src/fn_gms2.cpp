@@ -284,7 +284,7 @@ VS_FN(sprite_create_from_surface) {   // superficie, x, y, ancho, alto, quitar f
     int d = gfx::surfaceCreate(w, h); if (d == -1) return Value(-1.0);
     int pr = gfx::shaderCurrent(); gfx::shaderSet(-1); gfx::surfaceSetTarget(d); gfx::setBlendExt(2, 1);
     float x = (float)a[1].num(), y = (float)a[2].num(), fw = (float)w, fh = (float)h, xy[8] = {0, 0, fw, 0, fw, fh, 0, fh}, uv[8] = {x, y, x + fw, y, x + fw, y + fh, x, y + fh}; uint32_t cc[4] = {0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF};
-    gfx::quad(src, xy, uv, cc, 1); gfx::surfaceResetTarget(); gfx::setBlend(g.blendMode); gfx::shaderSet(pr);
+    gfx::quad(src, xy, uv, cc, 1); gfx::surfaceResetTarget(); gfx::surfaceToTexture(d); gfx::setBlend(g.blendMode); gfx::shaderSet(pr);
     RSprite s; s.name = "@superficie"; s.w = w; s.h = h; s.ox = a[7].ival(); s.oy = a[8].ival(); s.br = w - 1; s.bb = h - 1;
     SFrame f; f.tex = d; f.texW = w; f.texH = h; f.sw = w; f.sh = h; f.bw = w; f.bh = h; s.frames.push_back(f); g.sprites.push_back(std::move(s)); return Value((double)(g.sprites.size() - 1));
 }

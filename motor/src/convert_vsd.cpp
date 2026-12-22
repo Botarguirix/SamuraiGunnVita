@@ -134,7 +134,7 @@ static_assert(sizeof(VIns) == 16, "VIns");
 
 } // namespace
 
-bool convertVsd(const std::string& dataWin, const std::string& outDir, std::string& err) {
+bool convertVsd(const std::string& dataWin, const std::string& outDir, std::string& err, const ConvertProgress& progress, float f1) {
     Data dw;
     if (!dw.open(dataWin)) { err = dw.err; return false; }
     Chunk gen8, strg, tpag, sond, sprt, bgnd, scpt, font, objt, room, code, vari, func;
@@ -309,18 +309,21 @@ bool convertVsd(const std::string& dataWin, const std::string& outDir, std::stri
         std::vector<uint32_t> ap;
         if (!dw.table("AUDO", ap)) ap.clear();   // sin audio incrustado
         o.u32((uint32_t)ap.size());
-        std::vector<uint8_t> wav;
+        std::vector<uint8_t> wav; std::string oggs;   // los que por dentro son Ogg (fn_audio.cpp, oggDentro)
         for (size_t i = 0; i < ap.size(); i++) {
+            if (progress) progress(("Sonidos del juego " + std::to_string(i + 1) + "/" + std::to_string(ap.size())).c_str(), f1 * (float)i / (float)ap.size());
             uint32_t len = 0;
             if (!dw.readAt(ap[i], &len, 4) || len > 64u * 1024 * 1024) { std::fclose(o.f); err = "AUDO corrupto"; return false; }
             wav.resize(len);
             if (len && !dw.readAt(ap[i] + 4, wav.data(), len)) { std::fclose(o.f); err = "AUDO corrupto"; return false; }
+            if (len > 4 && !std::memcmp(wav.data(), "OggS", 4)) oggs += std::to_string(i) + "\n";
             FILE* wf = std::fopen((vsdata + "/snd/" + std::to_string(i) + ".wav").c_str(), "wb");
             if (!wf) { std::fclose(o.f); err = "no se puede crear snd/" + std::to_string(i) + ".wav"; return false; }
             bool wok = std::fwrite(wav.data(), 1, len, wf) == len; wok = std::fclose(wf) == 0 && wok;
             if (!wok) { std::fclose(o.f); err = "escritura incompleta de snd/" + std::to_string(i) + ".wav (tarjeta llena?)"; return false; }
         }
         std::vector<uint8_t>().swap(wav);
+        if (FILE* l = std::fopen((vsdata + "/snd/ogg_dentro.txt").c_str(), "wb")) { std::fwrite(oggs.data(), 1, oggs.size(), l); std::fclose(l); }
         o.u32((uint32_t)sondPtr.size());
         for (uint32_t p : sondPtr) {
             uint32_t flags = sond.u32(p + 4); int32_t aid = sond.i32(p + 32);

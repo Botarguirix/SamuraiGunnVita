@@ -2,7 +2,7 @@
 
 El juego original solo tiene multijugador local. El port hace creer al juego que hay 2 a 4 mandos conectados, y cada mando es una consola.
 
-**Estado (22-12-2026): 🖥️ PC y dos Vitas emuladas. ⬜ Sin probar en consolas reales.**
+**Estado (22-12-2026): Wi-Fi ✅ visto en dos Vitas reales. Ad hoc ⬜: las dos consolas entran en el modo, pero la partida no se ha confirmado.**
 
 ## Cómo se usa
 1. El mismo VPK y los mismos archivos del juego en todas las consolas.
@@ -33,13 +33,15 @@ Código: `motor/src/red.cpp` (común) y `redSistema`, `redSala`, `redPrepara` en
 | PC, 4 copias tirando el 10 % de los paquetes, 3000 pasos | 60 de 60 iguales |
 | PC, 2 copias desde el menú (unirse y jugar), 5 % perdido, 4000 pasos | 80 de 80 iguales |
 | PC, una copia se va | La otra avisa y termina |
+| **Dos Vitas reales por Wi-Fi**, 2500 pasos, encontrándose solas | ✅ Huellas iguales, 40 fps; espera media 0,04 ms (al empezar, 5,2 ms) |
+| **Dos Vitas reales por ad hoc** | ⬜ Llamadas del sistema con código 0; sale «se interrumpirá la conexión a Internet, ¿continuar?»; al decir **Sí** dejan el Wi-Fi. No se sabe aún si se encontraron |
 | Vita3K, dos emuladores por Wi-Fi, más de 1200 pasos | Huellas iguales |
 | Vita3K, camino ad hoc | El sistema emulado lo acepta y la partida empieza (con la dirección del otro puesta a mano) |
 
 Fallo encontrado así: en la Vita, el identificador de un shader era una dirección de memoria, distinta en cada consola. Ahora el juego recibe 0, 1, 2…
 
 ## Qué falta comprobar en consolas
-1. Que el diálogo del sistema acepte ad hoc en una aplicación casera, y sus códigos (`save/boot.txt`, líneas `red …`).
+1. Que al cerrar el juego la consola recupere su Wi-Fi (`redApaga`).
 2. Que la lista de consolas llegue y que UDP viaje por ad hoc (**hipótesis**: en el emulador no se ha probado el descubrimiento).
 3. Espera por paso real (`[red] … espera media`) con 2, 3 y 4 consolas; si pasa de 25 ms, subir `kRetardo`.
 4. Una partida entera sin `DESINCRONIZADO`.

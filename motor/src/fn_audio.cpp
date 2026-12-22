@@ -1,5 +1,7 @@
 // Funciones audio_* de GMS1 sobre el mezclador propio.
 #include "red.h"
+#include <set>
+#include <cstring>
 #include <unordered_map>
 #include "runtime.h"
 #include "audio.h"
@@ -12,6 +14,19 @@ static const int kInstBase = 400000; // ids de instancias de sonido: como el ori
 static std::map<int, int> gEmitterGain; // emitter -> gain*1000
 static int gMusicVoice = 0; static float gMusicGain = 1;
 
+// Sonidos incrustados que por dentro son Ogg. Lista en vsdata/snd/ogg_dentro.txt, hecha al convertir; si falta (conversion antigua) se
+// crea aqui una vez. Mirar cada archivo al sonar por primera vez daba tirones de 25 a 260 ms en la tarjeta de la Vita.
+static const std::set<int>& oggDentro(Game& g) {
+    static const std::set<int> lista = [&] {
+        std::set<int> r; const std::string dir = g.dataDir + "/snd/"; int n;
+        if (FILE* f = std::fopen((dir + "ogg_dentro.txt").c_str(), "r")) { while (std::fscanf(f, "%d", &n) == 1) r.insert(n); std::fclose(f); return r; }
+        for (auto& s : g.d.sounds) if (s.embedded >= 0) if (FILE* f = std::fopen((dir + std::to_string(s.embedded) + ".wav").c_str(), "rb")) { char m[4] = {}; if (std::fread(m, 1, 4, f) == 4 && !std::memcmp(m, "OggS", 4)) r.insert(s.embedded); std::fclose(f); }
+        if (FILE* f = std::fopen((dir + "ogg_dentro.txt").c_str(), "w")) { for (int k : r) std::fprintf(f, "%d\n", k); std::fclose(f); }
+        return r;
+    }();
+    return lista;
+}
+void preparaSonidos(Game& g) { oggDentro(g); }
 static bool soundPath(Game& g, int snd, std::string& path, bool& ogg) {
     if (snd < 0 || snd >= (int)g.d.sounds.size()) return false;
     const Sound& s = g.d.sounds[snd];
@@ -22,14 +37,8 @@ static bool soundPath(Game& g, int snd, std::string& path, bool& ogg) {
         if (it == esOgg.end()) { FILE* f = std::fopen((g.dataDir + "/snd/" + std::to_string(s.embedded) + ".ogg").c_str(), "rb"); if (f) std::fclose(f); it = esOgg.emplace(s.embedded, f != nullptr).first; }
         if (it->second) { path = g.dataDir + "/snd/" + std::to_string(s.embedded) + ".ogg"; ogg = true; return true; }
     }
-    if (s.embedded >= 0) {   // Samurai Gunn: 3 canciones incrustadas son Ogg aunque se extraigan como .wav; se mira la cabecera una vez por sonido
-        static std::unordered_map<int, bool> dentroOgg; path = g.dataDir + "/snd/" + std::to_string(s.embedded) + ".wav";
-        auto d = dentroOgg.find(s.embedded);
-        if (d == dentroOgg.end()) {
-            char m[4] = {}; if (FILE* f = std::fopen(path.c_str(), "rb")) { if (std::fread(m, 1, 4, f) != 4) m[0] = 0; std::fclose(f); }
-            d = dentroOgg.emplace(s.embedded, std::string(m, 4) == "OggS").first;
-        }
-        ogg = d->second; return true;
+    if (s.embedded >= 0) {   // Samurai Gunn: 3 canciones incrustadas son Ogg aunque se extraigan como .wav
+        path = g.dataDir + "/snd/" + std::to_string(s.embedded) + ".wav"; ogg = oggDentro(g).count(s.embedded) != 0; return true;
     }
     if (!s.file.empty()) {
         path = g.gameDir + "/" + s.file;

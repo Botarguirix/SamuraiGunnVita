@@ -18,7 +18,7 @@ bool convertGame(const std::string& dataWin, const std::string& srcGameDir, cons
                  const ConvertProgress& progress, std::string& err);
 
 // Solo la parte de data.win -> game.vsd + audio (sin texturas), util para pruebas
-bool convertVsd(const std::string& dataWin, const std::string& vsdataDir, std::string& err);
+bool convertVsd(const std::string& dataWin, const std::string& vsdataDir, std::string& err, const ConvertProgress& progress = nullptr, float f1 = 0);   // progreso de 0 a f1
 
 // PNG (en memoria) -> .vdx DXT1/DXT5 con RLE. pot: ajustar a potencia de dos (imagenes dinamicas).
 bool pngToVdx(const unsigned char* png, size_t pngLen, const std::string& outPath, bool pot, std::string& err);

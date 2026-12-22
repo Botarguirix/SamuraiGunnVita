@@ -332,7 +332,7 @@ static bool vitaFontGlyph(uint32_t cp, std::vector<uint8_t>& alpha, int& w, int&
     return true;
 }
 
-namespace vs { void mandosAzar(Game& g, int n, int desde); }
+namespace vs { void mandosAzar(Game& g, int n, int desde); void preparaSonidos(Game& g); }
 // Vigilante del arranque: si Game::init no acaba, anota cada 15 s en boot.txt que codigo y que funcion se estan ejecutando
 namespace gfx { extern volatile int gPasoGfx; extern int gFbosCreated; }
 static vs::Game* gVigGame = nullptr; static volatile bool gVigFin = false;
@@ -348,6 +348,7 @@ static int vigilante(SceSize, void*) {
 
 // ---- Partida en red. Al abrir la aplicacion: L pulsado = ad hoc, R pulsado = Wi-Fi. Pruebas: save/red.txt con
 // "adhoc|wifi PUERTO JUGADORES [ip:puerto...]". Cada llamada del sistema queda en boot.txt con su codigo.
+static bool gRedAdhoc = false, gRedPrueba = false;   // ad hoc encendido; lanzado con save/red.txt
 static void redMarca(const char* q, int r) { char b[96]; std::snprintf(b, sizeof b, "red %s 0x%08X", q, (unsigned)r); bootMark(b); }
 static bool redSistema(bool adhoc, std::string& err) {
     static char mem[256 * 1024];
@@ -358,6 +359,7 @@ static bool redSistema(bool adhoc, std::string& err) {
     redMarca("modulo adhoc", sceSysmoduleLoadModule(SCE_SYSMODULE_PSPNET_ADHOC)); redMarca("sceNetAdhocInit", sceNetAdhocInit());
     SceNetAdhocctlAdhocId id{}; id.type = SCE_NET_ADHOCCTL_ADHOCTYPE_PRODUCT_ID; std::memcpy(id.data, "SGNN00001", 9); redMarca("sceNetAdhocctlInit", sceNetAdhocctlInit(&id));
     SceNetCheckDialogParam p; sceNetCheckDialogParamInit(&p); p.mode = SCE_NETCHECK_DIALOG_MODE_ADHOC_CONN; p.timeoutUs = 0;   // el sistema enciende el ad hoc y pide permiso si hace falta
+    gRedAdhoc = true;
     int r = sceNetCheckDialogInit(&p); redMarca("dialogo", r); if (r < 0) { err = "El sistema no abre la conexion ad hoc."; return false; }
     for (int k = 0; k < 60 * 60 && sceNetCheckDialogGetStatus() == SCE_COMMON_DIALOG_STATUS_RUNNING; k++) { glClearColor(0.05f, 0.05f, 0.1f, 1); glClear(GL_COLOR_BUFFER_BIT); vglSwapBuffers(GL_TRUE); }
     SceNetCheckDialogResult res{}; r = sceNetCheckDialogGetResult(&res); redMarca("dialogo resultado", r < 0 ? r : res.result); sceNetCheckDialogTerm();
@@ -365,11 +367,16 @@ static bool redSistema(bool adhoc, std::string& err) {
     r = sceNetCtlAdhocGetState(&est); redMarca("adhoc estado", r < 0 ? r : est); SceNetInAddr a{}; redMarca("adhoc direccion", sceNetCtlAdhocGetInAddr(&a));
     return true;
 }
+static void redApaga() {   // deja el ad hoc para que la consola vuelva a su Wi-Fi
+    if (!gRedAdhoc) return;
+    gRedAdhoc = false; redMarca("adhoc desconectar", sceNetCtlAdhocDisconnect()); redMarca("adhocctl fin", sceNetAdhocctlTerm()); redMarca("adhoc fin", sceNetAdhocTerm());
+}
 static bool redSala(std::string& err) {   // barra del sistema con los jugadores encontrados; empieza sola
     SceMsgDialogProgressBarParam pb{}; pb.barType = SCE_MSG_DIALOG_PROGRESSBAR_TYPE_PERCENTAGE; pb.msg = (const SceChar8*)"Buscando jugadores...";
     SceMsgDialogParam param; sceMsgDialogParamInit(&param); param.mode = SCE_MSG_DIALOG_MODE_PROGRESS_BAR; param.progBarParam = &pb;
     const bool dlg = sceMsgDialogInit(&param) >= 0; std::string t, an; float pr = 0; bool ok = false; int pct = -1;
     for (const uint64_t t0 = sceKernelGetProcessTimeWide(); !(ok = red::sala(t, pr)) && sceKernelGetProcessTimeWide() - t0 < 90000000ull;) {
+        if (!red::gDetalle.empty()) { bootMark(red::gDetalle.c_str()); red::gDetalle.clear(); }
         if (dlg && t != an) { an = t; const std::string m = "Partida en red\n\n" + t; sceMsgDialogProgressBarSetMsg(SCE_MSG_DIALOG_PROGRESSBAR_TARGET_BAR_DEFAULT, (const SceChar8*)m.c_str()); bootMark(t.substr(0, 26).c_str()); }
         if (dlg && (int)(pr * 100) != pct) { pct = (int)(pr * 100); sceMsgDialogProgressBarSetValue(SCE_MSG_DIALOG_PROGRESSBAR_TARGET_BAR_DEFAULT, pct); }
         sceKernelPowerTick(SCE_KERNEL_POWER_TICK_DISABLE_AUTO_SUSPEND); glClearColor(0.05f, 0.05f, 0.1f, 1); glClear(GL_COLOR_BUFFER_BIT); vglSwapBuffers(GL_TRUE);
@@ -384,13 +391,13 @@ static std::string redPrepara(const std::string& dataDir, const std::string& sav
     red::Opciones o; bool si = false; redMira();
     if (gRedBotones & (SCE_CTRL_LTRIGGER | SCE_CTRL_L1)) si = o.adhoc = true; else if (gRedBotones & (SCE_CTRL_RTRIGGER | SCE_CTRL_R1)) si = true;
     if (FILE* f = std::fopen((saveDir + "/red.txt").c_str(), "r")) {
-        char m[16] = "", x[40]; int n = 0; if (std::fscanf(f, "%15s", m) == 1) { si = true; o.adhoc = !std::strcmp(m, "adhoc"); if (std::fscanf(f, "%d %d", &o.puerto, &n) == 2 && n >= 2 && n <= 4) o.minimo = o.maximo = n; while (std::fscanf(f, "%39s", x) == 1) o.fijos.push_back(x); }
+        char m[16] = "", x[40]; int n = 0; if (std::fscanf(f, "%15s", m) == 1) { si = gRedPrueba = true; o.adhoc = !std::strcmp(m, "adhoc"); if (std::fscanf(f, "%d %d", &o.puerto, &n) == 2 && n >= 2 && n <= 4) o.minimo = o.maximo = n; while (std::fscanf(f, "%39s", x) == 1) o.fijos.push_back(x); }
         std::fclose(f); bootMark("red.txt leido");
     }
     if (!si) return saveDir;
     uint32_t h = 2166136261u; if (FILE* f = std::fopen((dataDir + "/game.vsd").c_str(), "rb")) { static uint8_t b[65536]; size_t n; while ((n = std::fread(b, 1, sizeof b, f)) > 0) for (size_t k = 0; k < n; k++) h = (h ^ b[k]) * 16777619u; std::fclose(f); }
     std::string err; bool ok = redSistema(o.adhoc, err) && red::abre(o, h, err) && redSala(err);
-    if (!ok) { bootMark("red: no"); showError(err + "\n\nEl juego sigue en modo local."); return saveDir; }
+    if (!ok) { bootMark("red: no"); redApaga(); if (gRedPrueba) { bootMark(err.c_str()); bgio::flush(); sceKernelExitProcess(0); } showError(err + "\n\nEl juego sigue en modo local."); return saveDir; }
     const std::string d = saveDir + "/red"; sceIoMkdir(d.c_str(), 0777); for (const char* n : {"SGsettings.dat", "stats.dat"}) sceIoRemove((d + "/" + n).c_str());
     if (FILE* f = std::fopen((saveDir + "/vuelco.txt").c_str(), "r")) { char v[16] = ""; if (std::fscanf(f, "%15s", v) == 1) setenv("VS_VUELCO", v, 1); std::fclose(f); }
     red::prepara(game); redMarca("jugador", red::puesto() + 1); char s[16]; std::snprintf(s, sizeof s, "%d", 100 + red::puesto()); setenv("VS_PADSEMILLA", s, 1);
@@ -487,6 +494,7 @@ int main(int, char**) {
          (unsigned)(vglMemFree(VGL_MEM_VRAM) >> 20), (unsigned)(vglMemFree(VGL_MEM_RAM) >> 20),
          (unsigned)(vglMemFree(VGL_MEM_PHYCONT) >> 20), (unsigned)(vglMemFree(VGL_MEM_ALL) >> 20));
 
+    vs::preparaSonidos(game);
     gVigFin = true;
     bootMark("init ok");
     logf("[arranque] game.vsd: lectura %.0f ms, analisis %.0f ms\n", vs::gVsdReadMs, vs::gVsdParseMs);
@@ -567,7 +575,10 @@ int main(int, char**) {
 
     game.in.gpConnected = true;
     uint64_t fpsT = sceKernelGetProcessTimeWide(); int fpsFrames = 0;
+    long finEn = 0;   // pruebas: save/fin.txt con un frame = cerrar ahi (en ad hoc no hay Wi-Fi y nadie puede cerrarla desde fuera)
+    if (FILE* f = std::fopen((saveDir + "/fin.txt").c_str(), "r")) { if (std::fscanf(f, "%ld", &finEn) != 1) finEn = 0; std::fclose(f); }
     while (!game.endRequested) {
+        if (finEn > 0 && game.frame >= finEn) { vs::logf("[prueba] fin en el frame %d (save/fin.txt)%c", (int)game.frame, 10); break; }
         if (!warps.empty()) {
             if (game.room != lastRoom) { lastRoom = game.room; roomEnterFrame = game.frame; }
             for (auto& w : warps)
@@ -681,10 +692,10 @@ int main(int, char**) {
                 memRoom = game.room;
                 struct mallinfo mi = mallinfo();
                 int pages = 0; size_t tbytes = 0; gfx::stats(pages, tbytes);
-                vs::logf("[memoria] %us | heap usado %u KB (reservado %u KB) | vitaGL libre: VRAM %u KB, RAM %u KB, phycont %u KB | texturas %d (%u KB) | instancias %d | sala %s\n",
+                vs::logf("[memoria] %us | heap usado %u KB (reservado %u KB) | vitaGL libre: VRAM %u KB, RAM %u KB, phycont %u KB | texturas %d (%u KB) | instancias %d | sala %s | destinos de dibujo %d de 46\n",
                          (unsigned)((t2 - bootT) / 1000000), (unsigned)(mi.uordblks >> 10), (unsigned)(mi.arena >> 10), (unsigned)(vglMemFree(VGL_MEM_VRAM) >> 10),
                          (unsigned)(vglMemFree(VGL_MEM_RAM) >> 10), (unsigned)(vglMemFree(VGL_MEM_PHYCONT) >> 10), pages, (unsigned)(tbytes >> 10),
-                         (int)game.insts.size(), game.d.rooms[game.room].name.c_str());
+                         (int)game.insts.size(), game.d.rooms[game.room].name.c_str(), gfx::gFbosCreated);
             }
         }
         // 9.8 (GFX : Low): plazo acumulado de 16,667 ms por paso. Antes, un frame sin dibujo dormia hasta 16,6 ms desde
@@ -737,7 +748,7 @@ int main(int, char**) {
             }
         }
     }
-    red::cierra();
+    red::cierra(); redApaga();
     gAudioRun = false;
     sceKernelWaitThreadEnd(th, nullptr, nullptr);
     bgio::flush();

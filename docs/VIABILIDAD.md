@@ -20,7 +20,7 @@
 ## Caminos
 | Camino | Estado | Notas |
 |---|---|---|
-| Intérprete que lee `data.win` | **Elegido** | VPK sin nada del juego. Lógica 3 ms y dibujo 2,4 ms por frame en Vita3K (no vale como medida de consola) |
+| Intérprete que lee `data.win` | **Elegido** | VPK sin nada del juego. En la Vita, combate de 4: lógica 6–8 ms y dibujo 2,5–3 ms de los 25 disponibles ✅ |
 | Código traducido a nativo (AOT) | De reserva | El motor lo admite, pero ese VPK sería solo personal. Solo si la consola no llega a 40 |
 | Rehacerlo desde cero | Descartado | Decisión del usuario |
 
@@ -28,4 +28,4 @@
 - **Rendimiento real:** el intérprete no se ha medido en la consola. Es la duda principal.
 - **Canciones WAV de hasta 7 MB:** se leen enteras de la tarjeta; pueden tardar en empezar a sonar.
 - **40 pasos en pantalla de 60 Hz:** el reparto de imágenes no es regular; en PC pasa lo mismo.
-- **Ad hoc:** no existe en el juego original; añadido por el port, sin probar en consolas (`ADHOC.md`).
+- **Ad hoc:** no existe en el juego original; añadido por el port, sin confirmar en consolas; por Wi-Fi sí funciona ✅ (`ADHOC.md`).

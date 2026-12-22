@@ -289,10 +289,10 @@ bool convertGame(const std::string& dataWin, const std::string& srcGameDir, cons
     if (FILE* m = std::fopen((vsdata + "/convirtiendo").c_str(), "wb")) { std::fputs("1", m); std::fclose(m); }
 
     prog("Leyendo data.win (codigo, sprites, rooms...)", 0.0f);
-    if (!convertVsd(dataWin, vsdata, err)) return false;
-    prog("Datos del juego listos", 0.03f);
+    if (!convertVsd(dataWin, vsdata, err, progress, 0.85f)) return false;   // casi todo el tiempo es sacar los sonidos
+    prog("Datos del juego listos", 0.85f);
 
-    if (!convertVsdTextures(dataWin, vsdata + "/tex", progress, 0.03f, 0.75f, err)) return false;
+    if (!convertVsdTextures(dataWin, vsdata + "/tex", progress, 0.85f, 0.95f, err)) return false;
 
     // imagenes externas data_*/ *.png -> *.png.vdx junto al original (tamano potencia de dos)
     std::vector<std::string> pngs; uint64_t total = 0;
@@ -317,7 +317,7 @@ bool convertGame(const std::string& dataWin, const std::string& srcGameDir, cons
         const std::string& src = pngs[i];
         std::string dst = src + ".vdx";
         std::string label = "Imagenes del juego " + std::to_string(i + 1) + "/" + std::to_string(pngs.size());
-        prog(label.c_str(), 0.75f + 0.25f * (total ? (float)done / (float)total : 1.f));
+        prog(label.c_str(), 0.95f + 0.05f * (total ? (float)done / (float)total : 1.f));
         if (!fileExists(dst)) {
             FILE* f = std::fopen(src.c_str(), "rb");
             if (!f) { err = "no se puede leer " + src; return false; }

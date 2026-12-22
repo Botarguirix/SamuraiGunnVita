@@ -49,6 +49,7 @@ void endFrame();
 // Momodora: superficies (render a textura). Handle de textura dinamica (<= -1000) dibujable con quad().
 int surfaceCreate(int w, int h);
 void surfaceFree(int h);
+void surfaceToTexture(int h);   // deja de ser destino de dibujo: solo imagen
 bool surfaceExists(int h);
 bool surfaceSize(int h, int& w, int& hh);
 bool surfaceSetTarget(int h);

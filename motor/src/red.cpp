@@ -114,11 +114,12 @@ static uint32_t ipDe(const char*) { return 0; }
 static void cierraSocket() {}
 #endif
 
+std::string gDetalle;
 static void envia(const Dir& d, const void* p, int n) {
     static std::minstd_rand az{std::random_device{}()};
     if (op.perdida > 0 && (int)(az() % 100) < op.perdida) return;
     int r = manda(d, p, n); static int avisos = 0;
-    if (r < 0 && avisos < 5) { avisos++; vs::logf("[red] envio fallido 0x%08X\n", (unsigned)r); }
+    if (r < 0 && avisos < 5) { avisos++; vs::logf("[red] envio fallido 0x%08X\n", (unsigned)r); char b[48]; std::snprintf(b, sizeof b, "red envio fallido 0x%08X", (unsigned)r); gDetalle = b; }
 }
 
 bool abre(const Opciones& o, uint32_t datos, std::string& err) {
@@ -150,7 +151,7 @@ static void anuncia() {
     if (op.adhoc) {   // ademas, a cada consola que el sistema ve en la red ad hoc
         static char buf[1024]; unsigned l = sizeof buf; int r = sceNetCtlAdhocGetPeerList(&l, buf); static int ult = -99999;
         int k = 0; if (r >= 0 && l >= sizeof(SceNetCtlAdhocPeerInfo)) for (auto* p = (SceNetCtlAdhocPeerInfo*)buf; p && k < 16; p = p->next, k++) envia({p->inet_addr.s_addr, orden(op.puerto)}, &h, sizeof h);
-        int e = r < 0 ? r : k; if (e != ult) { ult = e; vs::logf("[red] consolas en la red ad hoc: %d (0x%08X)\n", k, (unsigned)r); }
+        int e = r < 0 ? r : k; if (e != ult) { ult = e; vs::logf("[red] consolas en la red ad hoc: %d (0x%08X)\n", k, (unsigned)r); char b[64]; std::snprintf(b, sizeof b, "red consolas ad hoc %d (0x%08X)", k, (unsigned)r); gDetalle = b; }
     }
 #endif
 }

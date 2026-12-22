@@ -17,6 +17,7 @@ struct Opciones {
     int perdida = 0;                  // pruebas: % de paquetes que se tiran al enviar
 };
 bool abre(const Opciones& o, uint32_t huellaDatos, std::string& err);   // abre el socket y empieza a buscar
+extern std::string gDetalle;   // lo ultimo que dijo la red durante la espera (el registro aun no esta abierto)
 bool sala(std::string& texto, float& progreso);   // se llama en cada imagen; true = la partida puede empezar
 bool activa();                        // hay partida en red en marcha
 int jugadores(); int puesto();        // puesto: 0 = jugador 1
