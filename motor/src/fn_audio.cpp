@@ -166,7 +166,12 @@ VS_FN(audio_sound_length) {
 void audioResetForRestart() { audio::stopAll(); gRedSuena.clear(); gMusicVoice = 0; gMusicGain = 1; }
 static size_t gEmLibre = 0;   // todo lo anterior esta ocupado: la busqueda del primer hueco empieza aqui (mismo numero que antes, sin recorrer cientos de emisores)
 VS_FN(audio_emitter_create) { size_t k = std::min(gEmLibre, gEm.size()); while (k < gEm.size() && gEm[k].vivo) k++; if (k == gEm.size()) gEm.emplace_back(); gEm[k] = Emisor(); gEm[k].vivo = true; gEmLibre = k + 1; return Value((double)k); }
-VS_FN(audio_emitter_free) { if (Emisor* e = emi(a[0])) { e->vivo = false; gEmLibre = std::min(gEmLibre, (size_t)a[0].ival()); } return Value(); }
+// Como en GameMaker, soltar un emisor calla lo que suena en el: cada samurai lleva el viento y el roce en bucle en los suyos,
+// y si no se paran se quedan sonando despues del combate (y pasan a seguir al emisor que reutilice el hueco).
+VS_FN(audio_emitter_free) { if (Emisor* e = emi(a[0])) {
+    int n = 0; for (size_t k = 0; k < gVozPos.size();) if (gVozPos[k].em == a[0].ival()) { audio::stop(voz(gVozPos[k].id)); gVozPos[k] = gVozPos.back(); gVozPos.pop_back(); n++; } else k++;
+    if (n && g.perfVerbose) logf("[audio] emisor %d soltado: %d sonidos parados\n", a[0].ival(), n);
+ e->vivo = false; gEmLibre = std::min(gEmLibre, (size_t)a[0].ival()); } return Value(); }
 VS_FN(audio_emitter_exists) { return Value(emi(a[0]) ? 1.0 : 0.0); }
 VS_FN(audio_emitter_falloff) { if (Emisor* e = emi(a[0])) { e->ref = (float)a[1].num(); e->max = (float)a[2].num(); e->fac = (float)a[3].num(); } return Value(); }
 VS_FN(audio_emitter_velocity) { return Value(); }

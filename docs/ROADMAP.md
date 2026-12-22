@@ -19,7 +19,7 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 | H3 | Partida completa jugable | ✅ 0.1.2 en consola: Versus, Master of the House, Showdown Shogun y Survival con 4 mandos simulados · ⬜ con personas |
 | H4 | 40 pasos por segundo en zonas pesadas | ✅ `for_canyon`, `for_bamboohouse`, `cem_crossing`, `mount_climb` y duelos · ⬜ resto de mapas |
 | H5 | Ad hoc entre varias Vitas | Wi-Fi: ✅ dos consolas · ad hoc: ⬜ sin confirmar |
-| H6 | VPK público | 0.1.2-alpha (prueba): `PUBLICAR.md` |
+| H6 | VPK público | 1.0: `PUBLICAR.md` |
 
 ## Qué se ha visto
 | Cosa | Estado |
@@ -52,10 +52,12 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 | 22-12-2026 | 0.1.0-alpha `e7673678…ed695c35` | 28,5 MB de heap | 6 MB de texturas; quedan 64 MB libres | 40/40 | 444/222 | ⚠️ publicada con el fallo de las espadas |
 | 22-12-2026 | 0.1.1-alpha `00aba8d3…603903a7` | sin medir | sin medir | 40/40 (Vita3K) | 444/222 pedidos | 🖥️ PC y Vita3K; publicada como prueba |
 | 22-12-2026 | 0.1.2-alpha `9156d533…f1f09e35` | 28 MB de heap (hasta 51 reservados); 117 MB libres | 6 MB de texturas; quedan 69 MB libres | 40/40; tirones sueltos de 30–140 ms | 444/222 | ✅ cuatro modos y Wi-Fi en consola; publicada como prueba |
+| 22-12-2026 | 1.0 `547cfa6b…a182e1c9` | 21 MB de heap (39 reservados) | 6 MB de texturas; quedan 67 MB libres | 59–60 imágenes, 40 pasos | 444/222 | publicada; misma base que la probada en la 75, con el número de versión cambiado |
 
 ## Fallos resueltos
 | Síntoma | Causa | Arreglo |
 |---|---|---|
+| Sonido pegado después del combate | Al soltar un emisor no se paraban sus sonidos en bucle (viento y roce de los samuráis) | `audio_emitter_free` los para · ✅ oído en consola |
 | El duelo del monte Fuji bajaba de 60 imágenes | Repintaba ~900 bloques en la textura del suelo en cada paso | Solo se repinta si cambian los bloques o la cámara (`suelo.cpp`); capturas idénticas en PC · ✅ |
 | El mando no hacía nada | El juego solo activa mandos cuyo nombre contiene «XBOX» | El motor da el nombre de XInput |
 | Letras sin la fila superior | Textos centrados en medio píxel, muestreo sin filtro | Desvío de −0,01 px en los tres caminos de dibujo |

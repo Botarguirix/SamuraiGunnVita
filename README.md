@@ -2,11 +2,11 @@
 
 Port de prueba para revisar la funcionalidad **ad hoc** en PS Vita, con *Samurai Gunn* (Steam, App ID 239090).
 
-El VPK **no trae nada del juego**: es un motor compatible con GameMaker Studio 1 (código propio, el mismo de
+El VPK **no trae los datos del juego** (el icono y el LiveArea usan imágenes con su arte): es un motor compatible con GameMaker Studio 1 (código propio, el mismo de
 [12B6Vita](https://github.com/Botarguirix/12B6Vita)) que lee los archivos originales de **tu copia de Steam**. Hecho con ayuda de IA.
 No tiene relación con los autores del juego.
 
-> **Estado (22-12-2026): visto en tres Vitas reales: instalación, los cuatro modos con mandos simulados a 40 pasos por segundo, guardados y partida por Wi-Fi. El ad hoc no está confirmado, nadie ha escuchado el sonido y falta jugarlo con personas. Usa la 0.1.2: en la 0.1.1 falla la cámara de final de ronda y a veces no se pueden unir los mandos 2–4; en la 0.1.0, además, las espadas no matan.**
+> **Versión 1.0 (22-12-2026):** 60 imágenes por segundo (lógica a 40, como el original), visto en Vitas reales. El ad hoc no está confirmado y los mandos reales 2–4 no se han probado.
 > La partida en red (ad hoc y Wi-Fi) está programada y probada en PC y emulador: [docs/ADHOC.md](docs/ADHOC.md). Detalle: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Instalación
