@@ -28,4 +28,4 @@
 - **Rendimiento real:** el intérprete no se ha medido en la consola. Es la duda principal.
 - **Canciones WAV de hasta 7 MB:** se leen enteras de la tarjeta; pueden tardar en empezar a sonar.
 - **40 pasos en pantalla de 60 Hz:** el reparto de imágenes no es regular; en PC pasa lo mismo.
-- **Ad hoc:** no existe en el juego original. Ver el plan en `ROADMAP.md`.
+- **Ad hoc:** no existe en el juego original; añadido por el port, sin probar en consolas (`ADHOC.md`).

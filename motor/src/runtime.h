@@ -304,6 +304,7 @@ public:
     // modo determinista (pruebas AOT vs interprete): semilla fija, tiempo = frames, audio sin efecto en la logica
     bool det = false; uint32_t detSeed = 0;
     uint64_t stateHash() const;
+    void vuelcaEstado(const std::string& archivo) const;   // pruebas: todo lo que entra en la huella, una linea por variable
 
     // ---- input
     InputState in;

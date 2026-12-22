@@ -1,4 +1,5 @@
 // Funciones audio_* de GMS1 sobre el mezclador propio.
+#include "red.h"
 #include <unordered_map>
 #include "runtime.h"
 #include "audio.h"
@@ -41,15 +42,24 @@ static bool soundPath(Game& g, int snd, std::string& path, bool& ogg) {
 }
 
 static int gDetId = 1;
+// Partida en red: los identificadores y "sigue sonando" salen de los pasos, iguales en todas las consolas; la voz real va aparte
+static std::unordered_map<int, int> gRedVoz; struct Sonando { int desde; bool bucle; }; static std::unordered_map<int, Sonando> gRedSuena;
+static int voz(int id) { if (!red::activa()) return id - kInstBase; auto it = gRedVoz.find(id); return it == gRedVoz.end() ? -1 : it->second; }
 static int playSnd(Game& g, int snd, bool loop, float gain) {
-    if (g.det) return kInstBase + gDetId++;   // modo determinista: el audio no influye en la logica
+    const bool enRed = red::activa(); if (g.det && !enRed) return kInstBase + gDetId++;   // modo determinista: el audio no influye en la logica
     std::string path; bool ogg;
     if (!soundPath(g, snd, path, ogg)) { g.warnOnce("sonido invalido " + std::to_string(snd)); return -1; }
+    int idRed = 0;
+    if (enRed) {
+        idRed = kInstBase + gDetId++; gRedSuena[snd] = {g.frame, loop}; if (gain <= 0 && !loop) return idRed;
+        if (gRedVoz.size() > 256) for (auto it = gRedVoz.begin(); it != gRedVoz.end();) if (!audio::playing(it->second)) it = gRedVoz.erase(it); else ++it;
+    }
     float vol = g.d.sounds[snd].volume > 0 ? g.d.sounds[snd].volume : 1.0f;
     double t0 = Game::profNow();
     int v = audio::play(path, ogg, loop, gain * vol, 1.0f, snd);
     double ms = (Game::profNow() - t0) / 1000.0; g.audioMs += ms; g.audioCalls++;
     if (ms > 20 || g.perfVerbose) logf("[audio] play %.1f ms %s\n", ms, path.c_str());
+    if (enRed) { if (v > 0) gRedVoz[idRed] = v; return idRed; }
     return v > 0 ? kInstBase + v : -1;
 }
 
@@ -70,28 +80,28 @@ static float lejania(const Emisor& e) {
 static Emisor* emi(const Value& v) { int k = v.ival(); return k >= 0 && k < (int)gEm.size() && gEm[k].vivo ? &gEm[k] : nullptr; }
 static int playPos(Game& g, int snd, bool loop, int em, const Emisor& e) {
     float k = lejania(e) * e.gain; if (k <= 0 && !loop) return g.det ? playSnd(g, snd, loop, 0) : -1;   // no se oiria: ni se abre
-    int id = playSnd(g, snd, loop, k); if (id > 0 && !g.det) gVozPos.push_back({id, em, g.d.sounds[snd].volume > 0 ? g.d.sounds[snd].volume : 1.0f, k, e});
+    int id = playSnd(g, snd, loop, k); if (id > 0 && (!g.det || red::activa())) gVozPos.push_back({id, em, g.d.sounds[snd].volume > 0 ? g.d.sounds[snd].volume : 1.0f, k, e});
     return id;
 }
 VS_FN(audio_play_sound_at) { Emisor e; e.x = (float)a[1].num(); e.y = (float)a[2].num(); e.ref = (float)a[4].num(); e.max = (float)a[5].num(); e.fac = (float)a[6].num(); return Value((double)playPos(g, a[0].ival(), a[7].truthy(), -1, e)); }
 VS_FN(audio_sound_gain) {
     int id = a[0].ival();
-    if (id >= kInstBase) audio::setGain(id - kInstBase, (float)a[1].num(), (int)a[2].num());
+    if (id >= kInstBase) audio::setGain(voz(id), (float)a[1].num(), (int)a[2].num());
     else if (id >= 0 && id < (int)g.d.sounds.size()) { g.d.sounds[id].volume = std::max(0.0001f, (float)a[1].num()); audio::setGainTag(id, (float)a[1].num(), (int)a[2].num()); }
     return Value();
 }
 VS_FN(audio_sound_get_gain) {
     int id = a[0].ival(); if (g.det) return Value(1.0);
-    return Value(id >= kInstBase ? (double)audio::gain(id - kInstBase) : id >= 0 && id < (int)g.d.sounds.size() ? (double)g.d.sounds[id].volume : 0.0);
+    return Value(id >= kInstBase ? (double)audio::gain(voz(id)) : id >= 0 && id < (int)g.d.sounds.size() ? (double)g.d.sounds[id].volume : 0.0);
 }
 
 void Game::audioInit() { audio::init(); }
 void Game::audioUpdate() {
     if (frame % 4) return;
     for (size_t k = 0; k < gVozPos.size();) {
-        VozPos& v = gVozPos[k]; if (!audio::playing(v.id - kInstBase)) { v = gVozPos.back(); gVozPos.pop_back(); continue; }
+        VozPos& v = gVozPos[k]; if (!audio::playing(voz(v.id))) { v = gVozPos.back(); gVozPos.pop_back(); continue; }
         if (v.em >= 0 && v.em < (int)gEm.size() && gEm[v.em].vivo) v.fijo = gEm[v.em];
-        float n = lejania(v.fijo) * v.fijo.gain; if (std::fabs(n - v.ult) > 0.01f) { v.ult = n; audio::setGain(v.id - kInstBase, n * v.vol, 60); }
+        float n = lejania(v.fijo) * v.fijo.gain; if (std::fabs(n - v.ult) > 0.01f) { v.ult = n; audio::setGain(voz(v.id), n * v.vol, 60); }
         k++;
     }
 }
@@ -102,30 +112,35 @@ VS_FN(audio_play_sound_on) {
     Emisor* e = emi(a[0]); return Value((double)(e ? playPos(g, a[1].ival(), a[2].truthy(), a[0].ival(), *e) : playSnd(g, a[1].ival(), a[2].truthy(), 1)));
 }
 VS_FN(audio_play_music) {
-    if (gMusicVoice) audio::stop(gMusicVoice - kInstBase);
+    if (gMusicVoice) audio::stop(voz(gMusicVoice));
     gMusicVoice = playSnd(g, a[0].ival(), a[1].truthy(), gMusicGain);
     return Value((double)gMusicVoice);
 }
-VS_FN(audio_stop_music) { if (gMusicVoice > 0) audio::stop(gMusicVoice - kInstBase); gMusicVoice = 0; return Value(); }
+VS_FN(audio_stop_music) { if (gMusicVoice > 0) audio::stop(voz(gMusicVoice)); gMusicVoice = 0; return Value(); }
 VS_FN(audio_music_gain) {
     gMusicGain = (float)a[0].num();
-    if (gMusicVoice > 0) audio::setGain(gMusicVoice - kInstBase, gMusicGain, (int)a[1].num());
+    if (gMusicVoice > 0) audio::setGain(voz(gMusicVoice), gMusicGain, (int)a[1].num());
     return Value();
 }
 VS_FN(audio_stop_sound) {
     int id = a[0].ival();
-    if (id >= kInstBase) audio::stop(id - kInstBase); else audio::stopTag(id);
+    if (id >= kInstBase) audio::stop(voz(id)); else { audio::stopTag(id); gRedSuena.erase(id); }
     return Value();
 }
-VS_FN(audio_stop_all) { audio::stopAll(); gMusicVoice = 0; return Value(); }
+VS_FN(audio_stop_all) { audio::stopAll(); gRedSuena.clear(); gMusicVoice = 0; return Value(); }
 VS_FN(audio_is_playing) {
     int id = a[0].ival();
+    if (red::activa()) {
+        auto it = gRedSuena.find(id); std::string path; bool ogg; if (it == gRedSuena.end()) return Value(0.0); if (it->second.bucle) return Value(1.0);
+        static std::unordered_map<int, float> dura; auto d = dura.find(id); if (d == dura.end()) d = dura.emplace(id, soundPath(g, id, path, ogg) ? audio::lengthSeconds(path, ogg) : 0.f).first;
+        return Value(g.frame - it->second.desde < d->second * g.roomSpeed ? 1.0 : 0.0);
+    }
     if (g.det) return Value(0.0);
-    return Value((id >= kInstBase ? audio::playing(id - kInstBase) : audio::playingTag(id)) ? 1.0 : 0.0);
+    return Value((id >= kInstBase ? audio::playing(voz(id)) : audio::playingTag(id)) ? 1.0 : 0.0);
 }
 VS_FN(audio_sound_pitch) {
     int id = a[0].ival();
-    if (id >= kInstBase) audio::setPitch(id - kInstBase, (float)a[1].num());
+    if (id >= kInstBase) audio::setPitch(voz(id), (float)a[1].num());
     return Value();
 }
 VS_FN(audio_sound_length) {
@@ -137,7 +152,7 @@ VS_FN(audio_sound_length) {
     if (ms > 20 || g.perfVerbose) logf("[audio] length %.1f ms %s\n", ms, path.c_str());
     return Value((double)len);
 }
-void audioResetForRestart() { audio::stopAll(); gMusicVoice = 0; gMusicGain = 1; }
+void audioResetForRestart() { audio::stopAll(); gRedSuena.clear(); gMusicVoice = 0; gMusicGain = 1; }
 static size_t gEmLibre = 0;   // todo lo anterior esta ocupado: la busqueda del primer hueco empieza aqui (mismo numero que antes, sin recorrer cientos de emisores)
 VS_FN(audio_emitter_create) { size_t k = std::min(gEmLibre, gEm.size()); while (k < gEm.size() && gEm[k].vivo) k++; if (k == gEm.size()) gEm.emplace_back(); gEm[k] = Emisor(); gEm[k].vivo = true; gEmLibre = k + 1; return Value((double)k); }
 VS_FN(audio_emitter_free) { if (Emisor* e = emi(a[0])) { e->vivo = false; gEmLibre = std::min(gEmLibre, (size_t)a[0].ival()); } return Value(); }

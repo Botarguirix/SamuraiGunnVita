@@ -12,6 +12,10 @@ build/pc/vsrunner <vsdata> "<carpeta de Steam>" <partidas> [--turbo --det 1 --fr
 |---|---|---|
 | Mandos simulados | PC `VS_PADS=N VS_PADDESDE=FRAME`; Vita `save/pads.txt` con `N FRAME` | Partidas sin jugadores, siempre iguales |
 | Salto de sala | PC `--warp`; Vita `save/warp.txt` con `rm_title 20 for_canyon` | Llegar a una sala |
+| Partida en red | PC `tools/red_pc.sh`; Vita `save/red.txt` con `adhoc\|wifi PUERTO JUGADORES [ip:puerto…]` | Sin pulsar L o R al abrir |
+| Dos Vitas emuladas | `tools/vita3k.ps1 -Perfil 2` a la vez que el normal | Necesita `work/vita3k/storage2` y `config2.yml` |
+| Volcado de estado | PC `VS_VUELCO=PASO`; Vita `save/vuelco.txt` | `estado.txt`: comparar dos consolas con `diff` |
+| Imagen del juego | Vita `save/captura.txt` con `FRAME CADA` | `save/capN.bmp`; en Vita3K sale vacía |
 | Grabar sonido | PC `VS_GRABASON=archivo` (sin `--det`, que lo apaga) | Comprobar que hay señal |
 | `tools/faltan.py` | con `data.win` | Funciones de GameMaker sin implementar |
 | Vigilante del arranque | siempre, en `save/boot.txt` | Si el inicio pasa de 15 s, dice en qué función está |

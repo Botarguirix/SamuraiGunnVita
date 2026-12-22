@@ -721,6 +721,23 @@ uint64_t Game::stateHash() const {
     return hvars(h, globals);
 }
 
+static void vuelcaValor(FILE* f, const std::string& n, const Value& v) {
+    if (v.t == VT::Real) std::fprintf(f, "%s = %.17g\n", n.c_str(), (double)v.r); else if (v.t == VT::Str) std::fprintf(f, "%s = \"%s\"\n", n.c_str(), v.s->s.c_str());
+    else if (v.t == VT::Arr) { for (size_t i = 0; i < v.a->rows.size(); i++) for (size_t j = 0; j < v.a->rows[i].size(); j++) vuelcaValor(f, n + "[" + std::to_string(i) + "," + std::to_string(j) + "]", v.a->rows[i][j]); } else std::fprintf(f, "%s = undef\n", n.c_str());
+}
+void Game::vuelcaEstado(const std::string& archivo) const {
+    FILE* f = std::fopen(archivo.c_str(), "w"); if (!f) return;
+    auto nom = [&](int k) { return k >= 0 && k < (int)d.varNames.size() ? d.varNames[k] : "var" + std::to_string(k); };
+    std::fprintf(f, "sala %d paso %d\n", room, frame);
+    for (auto& e : const_cast<IntMap<Value>&>(globals)) vuelcaValor(f, "global." + nom(e.first), e.second);
+    for (auto& p : insts) if (p->alive) {
+        const Instance& i = *p; const std::string n = d.objects[i.obj].name + "#" + std::to_string(i.id) + ".";
+        std::fprintf(f, "%s = x %.17g y %.17g hs %.17g vs %.17g img %.17g/%.17g prof %.17g spr %d esc %.17g %.17g ang %.17g alfa %.17g mask %d vis %d\n", n.c_str(), (double)i.x, (double)i.y, (double)i.hspeed, (double)i.vspeed, (double)i.image_index, (double)i.image_speed, (double)i.depth, (int)i.sprite, (double)i.xscale, (double)i.yscale, (double)i.angle, (double)i.alpha, (int)i.mask, (int)i.visible);
+        i.vars.forEach([&](int k, const Value& v) { vuelcaValor(f, n + nom(k), v); });
+    }
+    std::fclose(f);
+}
+
 double Game::random(double hi) {   // mismo valor que uniform_real_distribution<double>(0, 1) de libstdc++, sin sus cuentas en long double
     double s = (double)(uint32_t)(*rng)(); s += (double)(uint32_t)(*rng)() * 4294967296.0; s *= 1.0 / 18446744073709551616.0;
     return (s >= 1.0 ? 0x1.fffffffffffffp-1 : s) * hi;

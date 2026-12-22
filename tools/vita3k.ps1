@@ -2,13 +2,13 @@
 #   work/vita3k/emu      copia del emulador (0.2.1.4170)      work/vita3k/storage  firmware, libshacccg y ux0
 #   ./tools/vita3k.ps1 -Tag menu -Segundos 40 -Cada 10 -Pruebas 'pruebagl=1;warp.txt=rm_title 5 for_canyon'
 # -Pruebas crea archivos en ux0:data/samuraigunn/save y los quita al acabar. Sus fps no valen como medida de la Vita.
-param([string]$Tag = 'prueba', [int]$Segundos = 40, [int]$Cada = 10, [string]$Pruebas = '')
-$Pruebas = @($Pruebas -split ';' | Where-Object { $_ })   # separadas por punto y coma
+param([string]$Tag = 'prueba', [int]$Segundos = 40, [int]$Cada = 10, [string]$Pruebas = '', [string]$Perfil = '')
+$lista = @($Pruebas -split ';' | Where-Object { $_ })   # separadas por punto y coma
 $root = Split-Path $PSScriptRoot; $emu = "$root\work\vita3k\emu\Vita3K.exe"; $out = "$root\work\v3k\$Tag"
-$save = "$root\work\vita3k\storage\ux0\data\samuraigunn\save"
+$save = "$root\work\vita3k\storage$Perfil\ux0\data\samuraigunn\save"
 New-Item -ItemType Directory -Force $out, $save | Out-Null
-Remove-Item "$save\boot.txt", "$save\vsrunner.log" -ErrorAction SilentlyContinue
-foreach ($p in $Pruebas) { $n, $v = $p -split '=', 2; [IO.File]::WriteAllText("$save\$n", "$v`n") }
+Remove-Item "$save\boot.txt", "$save\vsrunner.log", "$save\red\vsrunner.log" -ErrorAction SilentlyContinue
+foreach ($p in $lista) { $n, $v = $p -split '=', 2; [IO.File]::WriteAllText("$save\$n", "$v`n") }
 Add-Type -AssemblyName System.Drawing
 Add-Type @'
 using System; using System.Runtime.InteropServices;
@@ -18,7 +18,7 @@ public static class Ventana {
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint f);
 }
 '@
-$a = @('--frontend', 'sdl', '--load-config', '--keep-config', '--config-location', "`"$root\work\vita3k\config.yml`"", '--log-level', '2', "`"$root\build\vita\samuraigunn.vpk`"")
+$a = @('--frontend', 'sdl', '--load-config', '--keep-config', '--config-location', "`"$root\work\vita3k\config$Perfil.yml`"", '--log-level', '2', "`"$root\build\vita\samuraigunn.vpk`"")
 $proc = Start-Process $emu -WorkingDirectory (Split-Path $emu) -ArgumentList $a -PassThru -RedirectStandardOutput "$out\vita3k.log"
 $t0 = Get-Date; $k = 0
 while (((Get-Date) - $t0).TotalSeconds -lt $Segundos -and -not $proc.HasExited) {
@@ -32,5 +32,6 @@ while (((Get-Date) - $t0).TotalSeconds -lt $Segundos -and -not $proc.HasExited) 
 if ($proc.HasExited) { "el emulador termino solo (codigo $($proc.ExitCode))" } else { Stop-Process -Id $proc.Id -Force; "tiempo cumplido" }
 Start-Sleep 1
 Copy-Item "$save\boot.txt", "$save\vsrunner.log" $out -ErrorAction SilentlyContinue
-foreach ($p in $Pruebas) { Remove-Item "$save\$(($p -split '=', 2)[0])" -ErrorAction SilentlyContinue }
+if (Test-Path "$save\red\vsrunner.log") { Copy-Item "$save\red\vsrunner.log" "$out\red.log" }
+foreach ($p in $lista) { Remove-Item "$save\$(($p -split '=', 2)[0])" -ErrorAction SilentlyContinue }
 Get-Content "$out\boot.txt"

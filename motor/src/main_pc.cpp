@@ -10,6 +10,7 @@ namespace vs { void geomTouchObj(int obj); extern uint64_t gGeomEpoch; extern bo
 #include "gfx.h"
 #include "debugtour.h"
 #include "audio.h"
+#include <sstream>
 #include <SDL.h>
 #include <SDL_opengl.h>
 #include <cstring>
@@ -125,6 +126,7 @@ static void stopSampler(const char* path) {
 }
 #endif
 
+#include "red.h"
 namespace vs { void mandosAzar(Game& g, int n, int desde); }
 int main(int argc, char** argv) {
     std::string dataDir = argc > 1 ? argv[1] : "build/vsdata";
@@ -208,9 +210,18 @@ int main(int argc, char** argv) {
         gWinW = 960; gWinH = 544;   // la pantalla de la Vita: el juego elige escala x2 (480x272)
     }
     if (detSeed >= 0) { game.det = true; game.detSeed = (uint32_t)detSeed; }
+    if (const char* e = std::getenv("VS_RED")) {   // VS_RED="PUERTO N ip:puerto ip:puerto..." = partida en red de N; VS_REDPERDIDA=% de paquetes tirados
+        red::Opciones o; std::istringstream ss(e); ss >> o.puerto >> o.minimo; o.maximo = o.minimo; std::string f; while (ss >> f) o.fijos.push_back(f);
+        if (const char* q = std::getenv("VS_REDPERDIDA")) o.perdida = std::atoi(q);
+        uint32_t h = 2166136261u; { std::ifstream vf(dataDir + "/game.vsd", std::ios::binary); char b[65536]; while (vf.read(b, sizeof b) || vf.gcount()) for (int k = 0; k < (int)vf.gcount(); k++) h = (h ^ (uint8_t)b[k]) * 16777619u; }
+        if (!red::abre(o, h, err)) { std::printf("error de red: %s\n", err.c_str()); return 1; }
+        std::string tx, an; float pr; const Uint32 t0 = SDL_GetTicks();
+        while (!red::sala(tx, pr)) { if (tx != an) { an = tx; std::printf("[sala] %s\n", tx.c_str()); } SDL_PumpEvents(); SDL_Delay(5); if (SDL_GetTicks() - t0 > 60000) { std::printf("nadie en 60 s\n"); return 1; } }
+        red::prepara(game);
+    }
     vs::gFuentesDirs = {saveDir + "/../fuentes", "motor/vita/fuentes"};   // .ttf propias o las 15 libres del repo (menu MODS > Fuente)
     vs::gLangDirs = {saveDir + "/../lang", "lang"};   // traduccion: junto a las partidas o en la carpeta lang del repo
-    game.in.gpConnected = SDL_NumJoysticks() > 0 || std::getenv("VS_FAKEPAD");   // el juego mira si hay mando solo al arrancar
+    if (!red::activa()) game.in.gpConnected = SDL_NumJoysticks() > 0 || std::getenv("VS_FAKEPAD");   // el juego mira si hay mando solo al arrancar
     if (const char* e = std::getenv("VS_PADS")) for (int p = 1; p < std::atoi(e) && p < 4; p++) game.in.extra[p - 1].con = true;   // antes de iniciar: AutoConfig cuenta los mandos ahi
     if (!game.init(dataDir, gameDir, saveDir, err)) { std::printf("error: %s\n", err.c_str()); return 1; }
     vs::gFontOpen = pcFontOpen; vs::gFontGlyph = pcFontGlyph;
@@ -237,6 +248,7 @@ int main(int argc, char** argv) {
             } else if (e.type == SDL_CONTROLLERDEVICEADDED && !pad) pad = SDL_GameControllerOpen(e.cdevice.which);
             else if (e.type == SDL_CONTROLLERDEVICEREMOVED && pad) { SDL_GameControllerClose(pad); pad = nullptr; }
         }
+        red::restaura(game);
         if (std::getenv("VS_PROFDIBUJO")) vs::gDrawProf = true;   // perfilador de dibujo por partes
     game.in.gpConnected = pad != nullptr || std::getenv("VS_FAKEPAD");   // VS_FAKEPAD: el juego cree que hay mando (iconos)
         if (pad) {
@@ -261,6 +273,7 @@ int main(int argc, char** argv) {
         double dt = 1.0 / std::max(1, game.roomSpeed);
         int steps = 0; double stepMs = 0;
         if (turbo) acc = dt;
+        if (red::activa() && acc > dt) acc = dt;   // en red, un dibujo por paso (los eventos Draw tambien son logica)
         while (acc >= dt && steps < 4) {
             if (game.room != lastRoom) { lastRoom = game.room; roomEnterFrame = game.frame; }
             for (auto& rk : roomKeys)
@@ -327,7 +340,9 @@ int main(int argc, char** argv) {
                 std::map<int, std::array<int, 3>> m; const auto& v = game.views[0]; for (auto& p : game.insts) if (p->alive && p->active) { auto& q = m[p->obj]; q[0]++; q[1] += p->speed != 0; q[2] += p->x > v.xview - 300 && p->x < v.xview + v.wview + 300 && p->y > v.yview - 300 && p->y < v.yview + v.hview + 300; }
                 for (auto& e : m) std::printf("censo %d %s padre %s: mueven %d, cerca %d, step %d%d%d choques %d\n", e.second[0], game.d.objects[e.first].name.c_str(), game.d.objects[e.first].parent >= 0 ? game.d.objects[game.d.objects[e.first].parent].name.c_str() : "-", e.second[1], e.second[2], game.findEvent(e.first, 3, 1).code >= 0, game.findEvent(e.first, 3, 0).code >= 0, game.findEvent(e.first, 3, 2).code >= 0, (int)game.collisionPairs[e.first].size());
             }
-            vs::guionMando(game, saveDir); game.inputBeginFrame();
+            vs::guionMando(game, saveDir);
+            if (red::activa() && !red::intercambia(game)) { std::printf("%s\n", red::motivo().c_str()); quit = true; break; }
+            game.inputBeginFrame();
             vs::debugTourBeforeStep(game);
             static double slowThr = std::getenv("VS_SLOWFRAME") ? std::atof(std::getenv("VS_SLOWFRAME")) : 0;
             if (slowThr > 0) vs::gSlowFnWatch = 1 << 30;   // cronometrar cada script/funcion (desglose por frame)
@@ -371,6 +386,7 @@ int main(int argc, char** argv) {
             fpsFrames = 0; fpsT = now;
         }
     }
+    red::cierra();
 #ifdef VS_OPSTATS
     vs::dumpOpStats();
 #endif

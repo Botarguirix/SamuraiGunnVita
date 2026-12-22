@@ -33,7 +33,7 @@ set(CORE_SRC
     src/fn_core.cpp src/fn_draw.cpp src/fn_audio.cpp src/particles.cpp
     src/gfx.cpp src/audio.cpp src/bgio.cpp
     src/convert.cpp src/convert_vsd.cpp src/stbimpl.cpp src/debugtour.cpp src/lang.cpp src/bossrush.cpp src/logros.cpp src/vaot.cpp
-    src/yyc_nulo.cpp src/fn_momo.cpp src/fn_gms1.cpp src/fn_gms2.cpp src/fn_12b6.cpp src/fn_samurai.cpp)
+    src/yyc_nulo.cpp src/fn_momo.cpp src/fn_gms1.cpp src/fn_gms2.cpp src/fn_12b6.cpp src/fn_samurai.cpp src/red.cpp)
 
 # vsdinfo: herramienta de volcado (sin dependencias)
 if(NOT VITA)
@@ -75,7 +75,7 @@ if(VITA)
         ${VITAGL_LIB} vitashark SceShaccCgExt mathneon taihen_stub SceShaccCg_stub
         vorbisfile vorbis ogg z
         SceKernelDmacMgr_stub SceCommonDialog_stub SceGxm_stub SceDisplay_stub SceSysmodule_stub SceAppMgr_stub
-        SceCtrl_stub SceTouch_stub ScePvf_stub SceAudio_stub ScePower_stub SceRtc_stub SceLibKernel_stub SceIofilemgr_stub
+        SceCtrl_stub SceTouch_stub ScePvf_stub SceAudio_stub ScePower_stub SceRtc_stub SceNet_stub SceNetCtl_stub ScePspnetAdhoc_stub SceLibKernel_stub SceIofilemgr_stub
         pthread m c)
     vita_create_self(eboot.bin vsvita UNSAFE)
     # Icono y LiveArea: dibujo propio del port (tools/make_livearea.py), sin arte del juego
@@ -120,7 +120,7 @@ elseif(NOT VS_TOOLS_ONLY)
     target_compile_options(vsrunner PRIVATE -O2 -Wall -Wno-unused-function -fno-fast-math)
     target_link_libraries(vsrunner PRIVATE ${SDL2_LIBRARIES} OpenGL::GL vorbisfile vorbis ogg z)
     if(WIN32)
-        target_link_libraries(vsrunner PRIVATE winmm)
+        target_link_libraries(vsrunner PRIVATE winmm ws2_32)
     endif()
     if(WIN32)
         target_link_options(vsrunner PRIVATE -mconsole)

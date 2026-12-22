@@ -114,7 +114,7 @@ VS_FN(mp_linear_path_object) {
 // Pruebas: n mandos simulados (1-4) que pulsan al azar, siempre la misma secuencia. En PC VS_PADS=N (y VS_PADDESDE=FRAME); en la
 // Vita save/pads.txt con "N FRAME". En los menus (salas rm_*) solo X: triangulo o subir acabarian en salir del juego.
 void mandosAzar(Game& g, int n, int desde) {
-    static uint32_t r = 12345; static int hasta[4]; const bool menu = g.d.rooms[g.room].name.compare(0, 3, "rm_") == 0;
+    static uint32_t r = std::getenv("VS_PADSEMILLA") ? (uint32_t)std::atoi(std::getenv("VS_PADSEMILLA")) : 12345u; static int hasta[4]; const bool menu = g.d.rooms[g.room].name.compare(0, 3, "rm_") == 0;
     for (int p = 0; p < n && p < 4; p++) {
         bool* b = p ? g.in.extra[p - 1].btn : g.in.gpBtn; float* ax = p ? g.in.extra[p - 1].ax : g.in.gpAxis;
         if (p) g.in.extra[p - 1].con = true;

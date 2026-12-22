@@ -6,6 +6,13 @@
 //
 // Controles (mando del juego): Cruz=face1 Circulo=face2 Cuadrado=face3 Triangulo=face4, L/R fisicos = L2/R2
 // (gatillos), panel trasero izquierda/derecha = L1/R1 (hombros), Select/Start, cruceta y stick izquierdo.
+#include "red.h"
+#include <psp2/sysmodule.h>
+#include <psp2/net/net.h>
+#include <psp2/net/netctl.h>
+#include <psp2/netcheck_dialog.h>
+#include <psp2/pspnet_adhoc.h>
+#include <psp2/pspnet_adhocctl.h>
 #include <psp2/audioout.h>
 #include <psp2/ctrl.h>
 #include <psp2/touch.h>
@@ -339,6 +346,57 @@ static int vigilante(SceSize, void*) {
     return 0;
 }
 
+// ---- Partida en red. Al abrir la aplicacion: L pulsado = ad hoc, R pulsado = Wi-Fi. Pruebas: save/red.txt con
+// "adhoc|wifi PUERTO JUGADORES [ip:puerto...]". Cada llamada del sistema queda en boot.txt con su codigo.
+static void redMarca(const char* q, int r) { char b[96]; std::snprintf(b, sizeof b, "red %s 0x%08X", q, (unsigned)r); bootMark(b); }
+static bool redSistema(bool adhoc, std::string& err) {
+    static char mem[256 * 1024];
+    redMarca("modulo net", sceSysmoduleLoadModule(SCE_SYSMODULE_NET));
+    SceNetInitParam ip{mem, (int)sizeof mem, 0}; redMarca("sceNetInit", sceNetInit(&ip)); redMarca("sceNetCtlInit", sceNetCtlInit());
+    int est = -1;
+    if (!adhoc) { int r = sceNetCtlInetGetState(&est); redMarca("wifi", r < 0 ? r : est); if (r < 0 || est != SCE_NETCTL_STATE_CONNECTED) { err = "La consola no esta conectada al Wi-Fi."; return false; } return true; }
+    redMarca("modulo adhoc", sceSysmoduleLoadModule(SCE_SYSMODULE_PSPNET_ADHOC)); redMarca("sceNetAdhocInit", sceNetAdhocInit());
+    SceNetAdhocctlAdhocId id{}; id.type = SCE_NET_ADHOCCTL_ADHOCTYPE_PRODUCT_ID; std::memcpy(id.data, "SGNN00001", 9); redMarca("sceNetAdhocctlInit", sceNetAdhocctlInit(&id));
+    SceNetCheckDialogParam p; sceNetCheckDialogParamInit(&p); p.mode = SCE_NETCHECK_DIALOG_MODE_ADHOC_CONN; p.timeoutUs = 0;   // el sistema enciende el ad hoc y pide permiso si hace falta
+    int r = sceNetCheckDialogInit(&p); redMarca("dialogo", r); if (r < 0) { err = "El sistema no abre la conexion ad hoc."; return false; }
+    for (int k = 0; k < 60 * 60 && sceNetCheckDialogGetStatus() == SCE_COMMON_DIALOG_STATUS_RUNNING; k++) { glClearColor(0.05f, 0.05f, 0.1f, 1); glClear(GL_COLOR_BUFFER_BIT); vglSwapBuffers(GL_TRUE); }
+    SceNetCheckDialogResult res{}; r = sceNetCheckDialogGetResult(&res); redMarca("dialogo resultado", r < 0 ? r : res.result); sceNetCheckDialogTerm();
+    if (r < 0 || res.result != 0) { err = "No se ha podido activar el modo ad hoc."; return false; }
+    r = sceNetCtlAdhocGetState(&est); redMarca("adhoc estado", r < 0 ? r : est); SceNetInAddr a{}; redMarca("adhoc direccion", sceNetCtlAdhocGetInAddr(&a));
+    return true;
+}
+static bool redSala(std::string& err) {   // barra del sistema con los jugadores encontrados; empieza sola
+    SceMsgDialogProgressBarParam pb{}; pb.barType = SCE_MSG_DIALOG_PROGRESSBAR_TYPE_PERCENTAGE; pb.msg = (const SceChar8*)"Buscando jugadores...";
+    SceMsgDialogParam param; sceMsgDialogParamInit(&param); param.mode = SCE_MSG_DIALOG_MODE_PROGRESS_BAR; param.progBarParam = &pb;
+    const bool dlg = sceMsgDialogInit(&param) >= 0; std::string t, an; float pr = 0; bool ok = false; int pct = -1;
+    for (const uint64_t t0 = sceKernelGetProcessTimeWide(); !(ok = red::sala(t, pr)) && sceKernelGetProcessTimeWide() - t0 < 90000000ull;) {
+        if (dlg && t != an) { an = t; const std::string m = "Partida en red\n\n" + t; sceMsgDialogProgressBarSetMsg(SCE_MSG_DIALOG_PROGRESSBAR_TARGET_BAR_DEFAULT, (const SceChar8*)m.c_str()); bootMark(t.substr(0, 26).c_str()); }
+        if (dlg && (int)(pr * 100) != pct) { pct = (int)(pr * 100); sceMsgDialogProgressBarSetValue(SCE_MSG_DIALOG_PROGRESSBAR_TARGET_BAR_DEFAULT, pct); }
+        sceKernelPowerTick(SCE_KERNEL_POWER_TICK_DISABLE_AUTO_SUSPEND); glClearColor(0.05f, 0.05f, 0.1f, 1); glClear(GL_COLOR_BUFFER_BIT); vglSwapBuffers(GL_TRUE);
+    }
+    if (dlg) { sceMsgDialogClose(); for (int k = 0; k < 180 && sceMsgDialogGetStatus() == SCE_COMMON_DIALOG_STATUS_RUNNING; k++) { glClear(GL_COLOR_BUFFER_BIT); vglSwapBuffers(GL_TRUE); } sceMsgDialogTerm(); }
+    if (!ok) err = "No se ha encontrado a nadie en 90 segundos."; return ok;
+}
+static uint32_t gRedBotones = 0;   // L y R vistos durante el arranque
+static void redMira() { SceCtrlData p{}; sceCtrlPeekBufferPositive(0, &p, 1); gRedBotones |= p.buttons; if (sceCtrlPeekBufferPositiveExt2(0, &p, 1) >= 0) gRedBotones |= p.buttons; }
+// devuelve la carpeta de partidas: en red, una aparte y vacia (opciones y estadisticas iguales en todas; las tuyas no se tocan)
+static std::string redPrepara(const std::string& dataDir, const std::string& saveDir, Game& game) {
+    red::Opciones o; bool si = false; redMira();
+    if (gRedBotones & (SCE_CTRL_LTRIGGER | SCE_CTRL_L1)) si = o.adhoc = true; else if (gRedBotones & (SCE_CTRL_RTRIGGER | SCE_CTRL_R1)) si = true;
+    if (FILE* f = std::fopen((saveDir + "/red.txt").c_str(), "r")) {
+        char m[16] = "", x[40]; int n = 0; if (std::fscanf(f, "%15s", m) == 1) { si = true; o.adhoc = !std::strcmp(m, "adhoc"); if (std::fscanf(f, "%d %d", &o.puerto, &n) == 2 && n >= 2 && n <= 4) o.minimo = o.maximo = n; while (std::fscanf(f, "%39s", x) == 1) o.fijos.push_back(x); }
+        std::fclose(f); bootMark("red.txt leido");
+    }
+    if (!si) return saveDir;
+    uint32_t h = 2166136261u; if (FILE* f = std::fopen((dataDir + "/game.vsd").c_str(), "rb")) { static uint8_t b[65536]; size_t n; while ((n = std::fread(b, 1, sizeof b, f)) > 0) for (size_t k = 0; k < n; k++) h = (h ^ b[k]) * 16777619u; std::fclose(f); }
+    std::string err; bool ok = redSistema(o.adhoc, err) && red::abre(o, h, err) && redSala(err);
+    if (!ok) { bootMark("red: no"); showError(err + "\n\nEl juego sigue en modo local."); return saveDir; }
+    const std::string d = saveDir + "/red"; sceIoMkdir(d.c_str(), 0777); for (const char* n : {"SGsettings.dat", "stats.dat"}) sceIoRemove((d + "/" + n).c_str());
+    if (FILE* f = std::fopen((saveDir + "/vuelco.txt").c_str(), "r")) { char v[16] = ""; if (std::fscanf(f, "%15s", v) == 1) setenv("VS_VUELCO", v, 1); std::fclose(f); }
+    red::prepara(game); redMarca("jugador", red::puesto() + 1); char s[16]; std::snprintf(s, sizeof s, "%d", 100 + red::puesto()); setenv("VS_PADSEMILLA", s, 1);
+    return d;
+}
+
 int main(int, char**) {
     sceIoMkdir("ux0:data/samuraigunn", 0777); sceIoMkdir("ux0:data/samuraigunn/save", 0777);
     // La Vita arranca con FPSCR = FZ + DN: la logica traducida necesita IEEE completo (denormales y NaN como en x86)
@@ -369,6 +427,7 @@ int main(int, char**) {
     }
     vglWaitVblankStart(GL_TRUE);   // tope fijo de 60 fps (vsync)
     sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG_WIDE);
+    redMira();
     sceTouchSetSamplingState(SCE_TOUCH_PORT_BACK, SCE_TOUCH_SAMPLING_STATE_START); sceTouchSetSamplingState(SCE_TOUCH_PORT_FRONT, SCE_TOUCH_SAMPLING_STATE_START);
 
     std::string root = kRoot, dataDir = root + "/vsdata", gameDir = root + "/game", saveDir = root + "/save";
@@ -418,7 +477,8 @@ int main(int, char**) {
     int padsN = 0, padsDesde = 0;   // pruebas: save/pads.txt "N FRAME" = N mandos simulados desde ese frame
     if (FILE* pf = std::fopen((saveDir + "/pads.txt").c_str(), "r")) { if (std::fscanf(pf, "%d %d", &padsN, &padsDesde) < 1) padsN = 0; std::fclose(pf); }
     for (int p = 1; p < padsN && p < 4; p++) game.in.extra[p - 1].con = true;
-    if (!game.init(dataDir, gameDir, saveDir, err)) { showError("Error al iniciar: " + err); bgio::flush(); sceKernelExitProcess(0); return 0; }
+    const std::string partidas = redPrepara(dataDir, saveDir, game);
+    if (!game.init(dataDir, gameDir, partidas, err)) { showError("Error al iniciar: " + err); bgio::flush(); sceKernelExitProcess(0); return 0; }
     if (!gRespaldoMsg.empty()) vs::logf("%s%c", gRespaldoMsg.c_str(), 10);
     logf("[sistema] CPU %d MHz, GPU %d MHz | DMR: %s | 4.o nucleo: %s | memoria vitaGL libre: VRAM %u MB, RAM %u MB, phycont %u MB, total %u MB\n",
          scePowerGetArmClockFrequency(), scePowerGetGpuClockFrequency(),
@@ -538,6 +598,7 @@ int main(int, char**) {
             if (padlog < 0) padlog = vs::testFileExists(saveDir, "padlog") ? 1 : 0;
             if (padlog && b != lastRaw) { lastRaw = b; vs::logf("[mando] botones 0x%08X (normal 0x%08X)\n", (unsigned)b, (unsigned)pad.buttons); }
         }
+        red::restaura(game);
         bool* g = game.in.gpBtn;
         g[0] = b & SCE_CTRL_CROSS; g[1] = b & SCE_CTRL_CIRCLE; g[2] = b & SCE_CTRL_SQUARE; g[3] = b & SCE_CTRL_TRIANGLE;
         g[4] = b & SCE_CTRL_LTRIGGER; g[5] = b & SCE_CTRL_RTRIGGER; g[6] = g[7] = false;   // L y R de la Vita = L1 y R1
@@ -581,8 +642,9 @@ int main(int, char**) {
         // antes: vs::cheatsInput(game, cb);   // menu MODS abierto: el juego se pausa y no recibe el mando
         uint64_t t0 = sceKernelGetProcessTimeWide();
         if (!cheatPause) {
-            if (padsN) vs::mandosAzar(game, padsN, padsDesde);
+            if (padsN) vs::mandosAzar(game, red::activa() ? 1 : padsN, padsDesde);
             vs::keysApplyPad(game); vs::guionMando(game, saveDir);
+            if (red::activa() && !red::intercambia(game)) { showError(red::motivo()); break; }
             game.inputBeginFrame();
             vs::debugTourBeforeStep(game);
             gSampPhase = 1;
@@ -596,6 +658,17 @@ int main(int, char**) {
         // con los sprites por defecto en lugar de los eventos Draw -> parpadeos y graficos rotos.
         bool noDraw = !game.drawEventsEnabled || game.stepAborted;   // paso cortado por cambio de sala: no se dibuja (GMS1)
         if (!noDraw) game.draw();
+        {   // pruebas: save/captura.txt con "FRAME CADA": imagen del juego en save/capN.bmp (hasta 6), sin depender de la pantalla
+            static int desde = -2, cada = 200, hechas = 0;
+            if (desde == -2) { desde = -1; if (FILE* f = std::fopen((saveDir + "/captura.txt").c_str(), "r")) { if (std::fscanf(f, "%d %d", &desde, &cada) < 1) desde = -1; std::fclose(f); } }
+            if (desde >= 0 && hechas < 6 && !noDraw && !discard && game.frame >= desde + hechas * cada) {
+                static uint8_t px[960 * 544 * 4]; glFinish(); glReadPixels(0, 0, 960, 544, GL_RGBA, GL_UNSIGNED_BYTE, px);
+                for (int k = 0; k < 960 * 544; k++) std::swap(px[k * 4], px[k * 4 + 2]);
+                uint8_t h[54] = {'B', 'M'}; auto w = [&](int o, uint32_t v) { std::memcpy(h + o, &v, 4); }; w(2, 54 + sizeof px); w(10, 54); w(14, 40); w(18, 960); w(22, 544); w(26, 1 | 32 << 16); w(34, sizeof px);
+                if (FILE* f = std::fopen((saveDir + "/cap" + std::to_string(hechas) + ".bmp").c_str(), "wb")) { std::fwrite(h, 1, 54, f); std::fwrite(px, 1, sizeof px, f); std::fclose(f); }
+                hechas++;
+            }
+        }
         gSampPhase = 0;
         uint64_t t2 = sceKernelGetProcessTimeWide();
         if (sampDumpAt && t2 >= sampDumpAt) { samplerDump(game); sampDumpAt = t2 + 10000000; }
@@ -664,6 +737,7 @@ int main(int, char**) {
             }
         }
     }
+    red::cierra();
     gAudioRun = false;
     sceKernelWaitThreadEnd(th, nullptr, nullptr);
     bgio::flush();

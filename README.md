@@ -7,7 +7,7 @@ El VPK **no trae nada del juego**: es un motor compatible con GameMaker Studio 1
 No tiene relación con los autores del juego.
 
 > **Estado (22-12-2026): probado en PC y en el emulador Vita3K. Todavía NO se ha probado en una Vita real.**
-> El modo ad hoc aún no está hecho. Detalle: [docs/ROADMAP.md](docs/ROADMAP.md).
+> La partida en red (ad hoc y Wi-Fi) está programada y probada en PC y emulador: [docs/ADHOC.md](docs/ADHOC.md). Detalle: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Instalación
 1. Vita con HENkaku/Ensō y `libshacccg.suprx` instalado (lo pide vitaGL).
@@ -27,7 +27,9 @@ No tiene relación con los autores del juego.
 | Círculo o R | Pistola |
 | Triángulo | Atrás (en el título **cierra el juego**) |
 
-Jugadores 2 a 4: mandos emparejados en PS TV (o en Vita con un plugin de mandos).
+**Varias consolas:** al abrir la aplicación, mantén pulsado L (ad hoc) o R (Wi-Fi) en todas.
+
+Jugadores 2 a 4 en una sola consola: mandos emparejados en PS TV (o en Vita con un plugin de mandos).
 
 ## Compilar
 VitaSDK y CMake; ver [docs/TESTING.md](docs/TESTING.md). Bibliotecas: vitaGL (LGPL-3.0), stb, libvorbis, zlib; fuentes SIL OFL 1.1.

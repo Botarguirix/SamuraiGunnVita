@@ -1262,6 +1262,9 @@ void shaderSet(int idx) {
     glUseProgram(idx >= 0 && idx < (int)gProgs.size() ? gProgs[idx].id : 0);
 }
 int shaderCurrent() { return gProg; }
+// El juego recibe 0, 1, 2...: en vitaGL la ubicacion es una direccion de memoria, distinta en cada consola (partida en red)
+static std::vector<int> gLocs;
+static int locReal(int h) { return h >= 0 && h < (int)gLocs.size() ? gLocs[h] : -1; }
 int shaderUniform(int idx, const std::string& name) {
     if (idx < 0 || idx >= (int)gProgs.size() || !gProgs[idx].id) return -1;
     // cache por programa: la ubicacion no cambia mientras exista el programa (pal_swap_set la pide ~40 veces por instancia y frame)
@@ -1270,15 +1273,18 @@ int shaderUniform(int idx, const std::string& name) {
     auto& c = cache[idx]; auto it = c.find(name);
     if (it != c.end()) return it->second;
     int loc = glGetUniformLocation(gProgs[idx].id, name.c_str());
+    if (loc >= 0) { gLocs.push_back(loc); loc = (int)gLocs.size() - 1; }
     c.emplace(name, loc); return loc;
 }
-void shaderUniformArr(int loc, const float* v, int n) { if (loc < 0 || gProg < 0) return; flush(); glUniform1fv(loc, n, v); }
+void shaderUniformArr(int loc, const float* v, int n) { loc = locReal(loc); if (loc < 0 || gProg < 0) return; flush(); glUniform1fv(loc, n, v); }
 void texStage(int loc, int tex) {
+    loc = locReal(loc);
     if (loc < 0 || gProg < 0) return;
     for (auto& e : gEtapas) if (e.prog == gProg && e.loc == loc) { if (e.tex != tex) { flush(); e.tex = tex; } return; }
     flush(); gEtapas.push_back({gProg, loc, tex});
 }
 void shaderUniformF(int loc, const float* v, int n) {
+    loc = locReal(loc);
     if (loc < 0 || gProg < 0) return;
     // el valor de un uniforme es estado del programa: si ya tiene ese valor, ni se vacia el lote ni se llama a GL (pal_swap_set
     // fija ~40 uniformes por instancia y frame, casi siempre los mismos: sin esto cada uno cortaba el lote de sprites)
