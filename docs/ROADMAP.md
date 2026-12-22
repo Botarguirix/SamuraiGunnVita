@@ -18,7 +18,7 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 | H3 | Partida completa jugable | ⬜ (combate con 4 mandos simulados: ✅; no se ha terminado una partida entera) |
 | H4 | 40 pasos por segundo en zonas pesadas | ✅ `for_canyon`, `cem_crossing` · ⬜ resto de mapas |
 | H5 | Ad hoc entre varias Vitas | Wi-Fi: ✅ dos consolas · ad hoc: ⬜ sin confirmar |
-| H6 | VPK público | ⬜ |
+| H6 | VPK público | 0.1.0-alpha (prueba): `PUBLICAR.md` |
 
 ## Qué se ha visto
 | Cosa | Estado |
@@ -40,7 +40,7 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 ## Última build
 | Fecha | VPK (SHA-256) | RAM pico | VRAM pico | fps | Relojes | Estado |
 |---|---|---|---|---|---|---|
-| 22-12-2026 | `38b734ad…317cfddc` | 28,5 MB de heap | 6 MB de texturas; quedan 64 MB libres | 40/40 | 444/222 | ✅ local y Wi-Fi con la build anterior; esta solo añade el cierre del ad hoc (⬜) |
+| 22-12-2026 | 0.1.0-alpha `e7673678…ed695c35` | 28,5 MB de heap | 6 MB de texturas; quedan 64 MB libres | 40/40 | 444/222 | ✅ local y Wi-Fi con la build anterior; esta solo añade el cierre del ad hoc (⬜) |
 
 ## Fallos resueltos
 | Síntoma | Causa | Arreglo |

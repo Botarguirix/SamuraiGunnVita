@@ -11,7 +11,7 @@ No tiene relación con los autores del juego.
 
 ## Instalación
 1. Vita con HENkaku/Ensō y `libshacccg.suprx` instalado (lo pide vitaGL).
-2. Instala `samuraigunn.vpk`.
+2. Instala `samuraigunn.vpk` ([descargas](https://github.com/Botarguirix/SamuraiGunnVita/releases)).
 3. Copia estos archivos de `Steam/steamapps/common/Samurai Gunn/`, **sin convertir nada**, a `ux0:data/samuraigunn/game/`:
    `data.win`, `m_vdrums.ogg`, `m_vkoto.ogg`, `m_vrapdrums.ogg`, `m_vshaker.ogg`, `m_vvoice.ogg`.
    No hacen falta el `.exe` ni las `.dll`.

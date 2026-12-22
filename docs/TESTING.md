@@ -38,3 +38,5 @@ y por eso el registro marca `[VMEM-bound]` sin que falte memoria.
 4. Si se cierra sola: bajar el `ux0:data/psp2core-*.psp2dmp` y `python tools/volcado.py <volcado> build/vita/vsvita`.
 
 Con varias consolas: `VITA=76 tools/deploy.sh` (una configuración por consola en `tools/local.env`).
+
+Antes de publicar: `python tools/privacidad.py build/vita/samuraigunn.vpk <tu usuario>` (el correo de `Quantico` es del autor de la fuente).
