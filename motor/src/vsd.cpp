@@ -110,6 +110,14 @@ bool GameData::load(const std::string& path, std::string& err) {
         // pushenv (186) salta a su popenv (187) cuando no hay destinatarios. Ejecutar ese popenv cerraria el with de FUERA (with de espadas con
         // un with de balas vacio dentro: las espadas no mataban, 22-12-2026). Se salta a la siguiente; vale para interprete, vaot y vsaot.
         for (auto& q : c.ins) if (q.op == 186 && q.a >= 0 && q.a < (int)c.ins.size() && c.ins[q.a].op == 187 && !(c.ins[q.a].flags & 1)) q.a++;
+
+        // Samurai Gunn, menu Controls: al reasignar un boton del mando estos scripts prueban los numeros 0..19, que no son botones para
+        // gamepad_button_check_pressed: el menu se quedaba esperando para siempre (en la Vita no hay Enter para cancelar). Se prueban
+        // los gp_ (32769..32784), que son los que guarda Auto-config y lee ButtonUpdate.
+        if ((c.name == "gml_Script_joystick_check_all" || c.name == "gml_Script_joystick_last") && c.ins.size() > 7 &&
+            c.ins[4].op == 192 && c.ins[4].t1 == 15 && c.ins[7].op == 192 && c.ins[7].t1 == 15) {
+            c.ins[4].t1 = c.ins[7].t1 = 2; c.ins[4].a = 32769; c.ins[7].a = 32785;
+        }
     }
 
     varNames.resize(r.u32()); for (auto& s : varNames) s = r.str();

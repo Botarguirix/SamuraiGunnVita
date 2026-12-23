@@ -1,5 +1,6 @@
 #include "audio.h"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -318,7 +319,19 @@ static bool nextFrame(Voice& v, float& l, float& r) {
     return true;
 }
 
+// diagnostico: cuantas voces hay, cuantas en bucle y cuanto tarda la mezcla (si pasa de lo que dura el bloque, se oye a destiempo o a ratos)
+static volatile float gMixPeor = 0;
+void informe(char* out, size_t n) {
+    vs::SysLock lk(gMx);
+    int v = 0, b = 0, p = 0, mudas = 0; std::map<int, int> porTag;
+    for (auto& x : gVoices) if (!x->done) { v++; b += x->loop; p += x->paused; mudas += x->gain <= 0.001f; porTag[x->tag]++; }
+    int tag = -1, veces = 0; for (auto& kv : porTag) if (kv.second > veces) { tag = kv.first; veces = kv.second; }
+    std::snprintf(out, n, "voces %d (bucle %d, pausa %d, sin volumen %d), sonido mas repetido %d x%d, mezcla peor %.1f ms, maestro %.2f", v, b, p, mudas, tag, veces, gMixPeor, gMaster);
+    gMixPeor = 0;
+}
+
 void mix(int16_t* out, int frames) {
+    const auto t0 = std::chrono::steady_clock::now();
     static std::vector<float> acc; acc.assign(frames * 2, 0.f);
     // El candado solo se toma un momento para copiar la lista de voces y al final para limpiar. Antes se mezclaba
     // (y se decodificaba el ogg) con el candado tomado: cada play()/playing()/setGain del hilo principal esperaba a
@@ -352,6 +365,7 @@ void mix(int16_t* out, int frames) {
         s = std::max(-1.f, std::min(1.f, s));
         out[i] = (int16_t)(s * 32767);
     }
+    gMixPeor = std::max((float)gMixPeor, std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count());
 }
 
 } // namespace audio

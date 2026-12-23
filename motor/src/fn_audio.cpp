@@ -109,6 +109,7 @@ VS_FN(audio_sound_get_gain) {
 void Game::audioInit() { audio::init(); }
 void Game::audioUpdate() {
     if (frame % 4) return;
+    if (frame % 400 == 0 && (!det || red::activa())) { char t[240]; audio::informe(t, sizeof t); logf("[audio] frame %d %s: %s\n", (int)frame, room >= 0 ? d.rooms[room].name.c_str() : "-", t); }
     for (size_t k = 0; k < gVozPos.size();) {
         VozPos& v = gVozPos[k]; if (!audio::playing(voz(v.id))) { v = gVozPos.back(); gVozPos.pop_back(); continue; }
         if (v.em >= 0 && v.em < (int)gEm.size() && gEm[v.em].vivo) v.fijo = gEm[v.em];
