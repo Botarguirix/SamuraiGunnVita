@@ -52,7 +52,7 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC o Vita3K · ⬜ sin probar �
 | 22-12-2026 | 0.1.0-alpha `e7673678…ed695c35` | 28,5 MB de heap | 6 MB de texturas; quedan 64 MB libres | 40/40 | 444/222 | ⚠️ publicada con el fallo de las espadas |
 | 22-12-2026 | 0.1.1-alpha `00aba8d3…603903a7` | sin medir | sin medir | 40/40 (Vita3K) | 444/222 pedidos | 🖥️ PC y Vita3K; publicada como prueba |
 | 22-12-2026 | 0.1.2-alpha `9156d533…f1f09e35` | 28 MB de heap (hasta 51 reservados); 117 MB libres | 6 MB de texturas; quedan 69 MB libres | 40/40; tirones sueltos de 30–140 ms | 444/222 | ✅ cuatro modos y Wi-Fi en consola; publicada como prueba |
-| 22-12-2026 | 1.0 `547cfa6b…a182e1c9` | 21 MB de heap (39 reservados) | 6 MB de texturas; quedan 67 MB libres | 59–60 imágenes, 40 pasos | 444/222 | publicada; misma base que la probada en la 75, con el número de versión cambiado |
+| 22-12-2026 | 1.0 `3b899a93…3aae6375` | 21 MB de heap (39 reservados) | 6 MB de texturas; quedan 67 MB libres | 59–60 imágenes, 40 pasos | 444/222 | publicada; instalada en la 75 |
 
 ## Fallos resueltos
 | Síntoma | Causa | Arreglo |

@@ -34,4 +34,4 @@ Port **no oficial** de *Samurai Gunn* (Steam, App ID 239090, build 870919). El V
 
 **Jugar en red:** al abrir la aplicación, mantén **R** (Wi-Fi) o **L** (ad hoc) en todas las consolas. Todas con la misma versión.
 
-SHA-256 de `samuraigunn.vpk`: `547cfa6b3475111d0dbc0b963c5ee621e7ad4ab5ee2faa7ad7123570a182e1c9`
+SHA-256 de `samuraigunn.vpk`: `3b899a9397998ecdfe807b0ba893451b7ede3508cdd99bd8be26f2d93aae6375`
